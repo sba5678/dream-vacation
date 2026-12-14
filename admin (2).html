@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin · Book a Dream Home Here</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="claude:search" content="A staff dashboard for rental booking requests. Staff log guest requests, see date conflicts, build quotes from an editable rate card with a two-night minimum, track each request from submitted to approved, and confirm the rate card. Dark plum page with clickable count tiles, a quote builder and a request table. Shows check-in and check-out times, with Saturday-night departure after Shabbat and a late check-out charge. Tracks dollar or shekel payments with the exchange rate for each payment day, Zelle or cash payments, the 50% deposit and the balance due before arrival, which releases the door code. Has a marketing section with captions and share buttons for each home. Also called a booking desk, reservations dashboard or rate desk.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600&family=Inter:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#1a0f1f;--card:#24162b;--card2:#2c1c35;--line:#3d2a47;--ink:#fff;--mut:#c9b8d6;--rose:#ff8fa3;--dusk:#8f7aa8;--bad:#ffb4a8;--ok:#9fe3c1;--warn:#ffd58a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.05;margin:0}
+h2{font-weight:300;font-size:clamp(26px,3.4vw,36px)}h3{font-weight:600;font-size:18px}
+button,input,select,textarea{font:inherit;font-size:16px}
+:focus-visible{outline:3px solid var(--rose);outline-offset:2px}
+.wrap{max-width:1240px;margin:auto;padding:0 18px}.mut{color:var(--mut)}.small{font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
+.btn{min-height:44px;border:0;border-radius:12px;background:var(--rose);color:#2a0d18;font-weight:700;padding:0 16px;cursor:pointer}.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--dusk)}
+input,select,textarea{width:100%;min-height:44px;border-radius:10px;border:1px solid var(--line);background:#160c1a;color:var(--ink);padding:9px 11px}
+label{display:block;font-size:13px;font-weight:600;color:var(--mut);margin:0 0 5px}
+.pill{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;white-space:nowrap}.p-bad{background:#4a1f26;color:var(--bad)}.p-warn{background:#4a3a1c;color:var(--warn)}.p-ok{background:#1d3d2f;color:var(--ok)}.p-mut{background:#33243c;color:var(--mut)}
+section{padding:26px 0}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{position:relative;min-height:300px;display:flex;align-items:flex-end;background:#1a0f1f url(hero.jpg) center 40%/cover}
+.hero::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#1a0f1f22 0%,#1a0f1fdd 75%,#1a0f1f 100%)}
+.hero .wrap{position:relative;width:100%;padding-bottom:22px}
+.hero h1{font-weight:300;font-size:clamp(38px,6vw,58px)}
+.hl{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#conn{font-size:13px}
+</style>
+<div id="gate" style="position:fixed;inset:0;z-index:99;background:var(--bg);display:grid;place-items:center;padding:20px">
+ <form id="lf" class="card" style="width:min(380px,100%);display:grid;gap:12px">
+  <h2 style="margin:0">Staff login</h2>
+  <p class="small mut" style="margin:0">Book a Dream Home Here · admin desk</p>
+  <div class="f"><label for="lu">Username</label><input id="lu" autocomplete="username" autocapitalize="none" required></div>
+  <div class="f"><label for="lp">Password</label><input id="lp" type="password" autocomplete="current-password" required></div>
+  <button class="btn" id="lb" type="submit">Log in</button>
+  <p class="small" id="lmsg" role="status" style="color:var(--bad);margin:0"></p>
+ </form>
+</div>
+<header class="hero"><div class="wrap">
+ <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><h1>Rentals desk</h1><span class="small mut"><span id="who"></span> · <button class="btn ghost" id="lo" type="button" style="min-height:34px;padding:0 12px">Log out</button></span></div>
+ <p class="mut" style="margin:8px 0 0;max-width:62ch">Guest requests, date conflicts and quotes in one place. A request does not book the dates. The dates are only blocked once a request is marked Approved.</p>
+ <div class="hl"><span class="pill p-ok">2-night minimum on</span><span class="pill p-ok">50% deposit · 50% before arrival · no code until paid</span><span class="pill p-mut">Zelle or cash only · card for damage hold only</span><span class="pill p-mut">Strictly Glatt kosher · bookings need manager approval</span><span class="pill p-mut" id="rcstat">Rate card: not yet confirmed</span><span class="pill p-mut" id="conn">Connecting…</span></div>
+</div></header>
+
+<style>
+.tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.tile{position:relative;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;color:var(--ink);cursor:pointer;min-height:104px}
+.tile b{display:block;font-family:"Inter Tight";font-size:40px;font-weight:300;line-height:1}
+.tile span{font-size:14px;color:var(--mut)}
+.tile.on{border-color:var(--rose);background:var(--card2)}
+.tile .tip{display:none;position:absolute;left:0;top:100%;margin-top:6px;z-index:5;width:max(100%,240px);background:#0f0812;border:1px solid var(--line);border-radius:12px;padding:10px;font-size:13px;color:var(--mut)}
+.tile:hover .tip,.tile:focus-visible .tip{display:block}
+.tile.bad b{color:var(--bad)}.tile.warn b{color:var(--warn)}
+@media(max-width:1000px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:600px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#listp{margin-top:12px;display:none}
+.lh{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:10px}.lh>div{flex:1 1 200px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mut);font-weight:600;font-size:12px}
+tr.click{cursor:pointer}tr.click:hover{background:var(--card2)}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<section class="wrap" aria-label="Request counts">
+ <div class="tiles" id="tiles"></div>
+ <div class="card" id="listp">
+  <div class="lh">
+   <div><label for="lsel">List</label><select id="lsel"></select></div>
+   <div><label for="lq">Search</label><input id="lq" placeholder="Name, home, date, request ID"></div>
+   <button class="btn ghost" id="lclose" type="button">Close</button>
+  </div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Request</th><th>Guest</th><th>Home</th><th>Dates</th><th>Nights</th><th>Status</th><th>Quote</th></tr></thead><tbody id="lbody"></tbody></table></div>
+ </div>
+</section>
+
+<style>
+.qb{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:16px;align-items:start}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.f{margin-bottom:12px}
+.big{font-family:"Inter Tight";font-weight:300;font-size:clamp(44px,6vw,64px);line-height:1}
+.lines div{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+.flag{border-radius:12px;padding:10px 12px;font-size:14px;margin:8px 0}.flag.bad{background:#4a1f26;color:var(--bad)}.flag.warn{background:#4a3a1c;color:var(--warn)}.flag.ok{background:#1d3d2f;color:var(--ok)}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mut)}.chk input{width:20px;min-height:20px}
+#paste{min-height:90px}
+@media(max-width:860px){.qb{grid-template-columns:1fr}}
+</style>
+<section class="wrap" id="quote">
+ <h2>Request &amp; quote</h2>
+ <p class="mut" style="margin:6px 0 16px">Paste a request from the guest page, or type it in. The estimate uses the rate cards below. The manager sets the final number.</p>
+ <div class="qb">
+  <form class="card" id="qf" novalidate>
+   <div class="f"><label for="paste">Paste guest request (optional)</label><textarea id="paste" placeholder="Booking request REQ-…&#10;Home: Dream Rova Villa&#10;Check-in: …"></textarea><button class="btn ghost" id="parse" type="button" style="margin-top:8px">Fill from paste</button></div>
+   <div class="row">
+    <div class="f"><label for="h">Home</label><select id="h"></select></div>
+    <div class="f"><label for="ci">Check-in</label><input id="ci" type="date"></div>
+    <div class="f"><label for="co">Check-out</label><input id="co" type="date"></div>
+   </div>
+   <div class="row">
+    <div class="f"><label for="tier">Rate tier</label><select id="tier"><option value="auto">Auto (Standard; Last-minute ≤7 days)</option><option value="peak">Peak</option><option value="std">Standard</option><option value="lm">Last-minute floor</option></select></div>
+    <div class="f"><label for="exc">Package / exception</label><select id="exc"></select></div>
+   </div>
+   <div class="row">
+    <div class="f"><label for="gn">Guest name</label><input id="gn"></div>
+    <div class="f"><label for="gc">Email / phone</label><input id="gc"></div>
+    <div class="f"><label for="gg">Guests</label><input id="gg" placeholder="e.g. 12 + 3 little children"></div>
+   </div>
+   <div class="f"><label for="nt">Notes</label><input id="nt"></div>
+   <label class="chk" id="latew"><input type="checkbox" id="late"> Late check-out until 2 PM (+20% of one night; after 2 PM = extra night)</label>
+   <label class="chk"><input type="checkbox" id="ovr"> Override 2-night minimum (manager only)</label>
+   <div class="f" id="ovrw" style="display:none;margin-top:8px"><label for="ovrr">Reason for override</label><input id="ovrr" placeholder="e.g. Yom Kippur package, family use"></div>
+   <input type="hidden" id="rid">
+  </form>
+  <aside class="card">
+   <div class="small mut" id="qhome">–</div>
+   <div class="small" style="color:var(--warn);font-weight:600;letter-spacing:.04em">ESTIMATE</div>
+   <div class="big" id="qtot">–</div>
+   <div class="small mut" id="qsub">Pick a home and dates</div>
+   <div id="qflags"></div>
+   <div class="lines" id="qlines"></div>
+   <div class="f" style="margin-top:14px"><label for="fq" id="fql">Estimate</label><input id="fq" inputmode="numeric" placeholder="Estimate total"></div>
+   <div class="row">
+    <div class="f"><label for="st">Status</label><select id="st"></select></div>
+    <div class="f"><label for="dep">Deposit (50%)</label><input id="dep" inputmode="numeric" readonly></div>
+   </div>
+   <div id="fxwrap">
+   <div class="row">
+    <div class="f"><label for="pcur">Guest pays in</label><select id="pcur"><option value="ILS">Shekels (₪)</option><option value="USD">Dollars ($)</option></select></div>
+    <div class="f"><label for="rdep">₪ per $1 on deposit day</label><input id="rdep" inputmode="decimal" placeholder="e.g. 3.65"></div>
+    <div class="f"><label for="rbal">₪ per $1 on balance day</label><input id="rbal" inputmode="decimal" placeholder="enter on the day"></div>
+   </div>
+   <p class="small mut" style="margin:-4px 0 10px">Use the Bank of Israel representative rate for the day the guest pays: <a href="https://www.boi.org.il/en/economic-roles/financial-markets/exchange-rates/" style="color:var(--rose)">boi.org.il exchange rates</a>.</p>
+   </div>
+   <div class="lines" id="fx" style="margin-bottom:12px"></div>
+   <div class="f"><label for="pm">Payment method</label><select id="pm"><option>Zelle (sba5678@gmail.com)</option><option>Cash delivery</option></select></div>
+   <div class="row">
+    <label class="chk"><input type="checkbox" id="dpaid"> Deposit paid</label>
+    <label class="chk"><input type="checkbox" id="bpaid"> Balance paid</label>
+    <label class="chk"><input type="checkbox" id="hold"> Damage hold card in place</label>
+   </div>
+   <div id="codebox" class="flag warn" style="margin-top:8px">Door code: locked</div>
+   <div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn" id="save" type="button">Save request</button><button class="btn ghost" id="clr" type="button">New</button><button class="btn ghost" id="cpq" type="button">Copy quote text</button></div>
+   <p class="small mut" id="smsg" role="status"></p>
+  </aside>
+ </div>
+</section>
+
+<style>
+#reqs td .pill{margin-top:2px}
+.rhead{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:end;margin-bottom:12px}
+</style>
+<section class="wrap" id="requests">
+ <div class="rhead"><h2>All requests</h2><span class="small mut" id="rcount"></span></div>
+ <div class="card scroll"><table class="stack" id="reqs"><thead><tr><th>Request</th><th>Guest</th><th>Home</th><th>Dates</th><th>Nights</th><th>Check</th><th>Status</th><th>Quote</th></tr></thead><tbody id="rbody"><tr><td colspan="8" class="mut">Loading…</td></tr></tbody></table></div>
+</section>
+
+<style>
+.rc{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:16px;align-items:start}
+.rc input{min-height:40px;padding:6px 8px;text-align:right}
+.q li{margin:0 0 10px}.q b{color:var(--rose)}
+@media(max-width:900px){.rc{grid-template-columns:1fr}}
+</style>
+<section class="wrap" id="ratecard">
+ <h2>Rate cards</h2>
+ <p class="mut" style="margin:6px 0 16px">Taken from the Apt 8 rate sheet (now Dream Rova Villa), in ₪ for the whole villa. Edit any number, then confirm it. Until you confirm, quotes show a “draft rate card” warning.</p>
+ <div class="rc">
+  <div class="card" data-scope="IL">
+   <h3>Dream Rova Villa (₪) · nightly tiers</h3>
+   <div class="scroll" style="margin-top:10px"><table><thead><tr><th>Tier</th><th>First night (Fri) ₪</th><th>Each extra night ₪</th><th>2-night minimum stay ₪</th><th>Was labelled</th></tr></thead><tbody id="tiers"></tbody></table></div>
+   <p class="small mut">Midweek nights (no Friday) are charged at the extra-night rate. The cheapest bookable stay is now 2 nights.</p>
+   <h3 style="margin-top:18px">Packages &amp; exceptions</h3>
+   <div class="scroll" style="margin-top:10px"><table><thead><tr><th>Exception</th><th>Standard ₪</th><th>Peak ₪</th><th>Charged per</th><th>2-night min?</th></tr></thead><tbody id="excs"></tbody></table></div>
+   <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px"><button class="btn" id="rcsave" type="button">Save &amp; confirm rate card</button><button class="btn ghost" id="rcreset" type="button">Reset to rate sheet</button></div>
+   <p class="small mut" id="rcmsg" role="status"></p>
+  </div>
+  <div class="card" data-scope="US">
+   <h3>New York homes ($)</h3>
+   <p class="small mut" style="margin:6px 0 10px">Weekend = Friday through Sunday (Friday and Saturday nights). Nights outside a weekend use the extra-night rate. Pomona: $4,000 on regular weekends and $5,000 on peak weekends (summer, winter and midwinter vacations). Pesach and Sukkos are quoted individually or by package.</p>
+   <div class="scroll"><table><thead><tr><th>Home</th><th>Rate</th><th>$</th></tr></thead><tbody id="usrc"></tbody></table></div>
+   <h3 style="margin-top:18px">Holiday &amp; vacation periods</h3>
+   <p class="small mut" style="margin:6px 0 10px">Check-in day to check-out day. Dates are a starting point: Pesach and Sukkos follow the calendar; midwinter, winter and summer vacations follow the usual school breaks. Edit them to match your schools.</p>
+   <div class="scroll"><table><thead><tr><th>Period</th><th>Type</th><th>From</th><th>Until</th></tr></thead><tbody id="pers"></tbody></table></div>
+   <p class="small mut">Save &amp; confirm above saves all rate cards.</p>
+  </div>
+  <div class="card">
+   <h3>How each estimate is calculated</h3>
+   <p class="small mut" style="margin:6px 0 10px">Worked examples from the rates above. They update when you change a rate.</p>
+   <div id="howcalc"></div>
+  </div>
+  <div class="card" data-scope="IL">
+   <h3>Please confirm</h3>
+   <ol class="q" style="padding-left:20px;margin:12px 0 0">
+    <li><b>2-night minimum hits Shabbat-only stays.</b> 38 of 71 regular past bookings were single nights, worth ₪340,551 (40% of regular income). Confirm the minimum applies to Shabbat stays too, or allow 1-night Shabbat at a higher rate.</li>
+    <li><b>Main villa rate (set 14 Dec):</b> ₪12,000 for the Friday night and ₪6,000 for each other night. Peak is the same for now; raise it for busy dates if you want. Tiers are chosen by dates and demand, never by nationality.</li>
+    <li><b>Which packages are exempt?</b> I set Yom Kippur, Rosh Hashana, Sukkot, Pesach, Long stay, Monthly and Family as exempt from the 2-night minimum, and Couple as not exempt.</li>
+    <li><b>Last-minute floor</b> (₪7,500 / ₪4,000) applies automatically at 7 days or less. Keep it automatic?</li>
+    <li><b>Payment terms (set):</b> Zelle to sba5678@gmail.com or cash delivery, no credit cards. 50% deposit reserves the dates; 50% balance due before arrival time; door code is released only after full payment. Should the balance be due a set time ahead, e.g. 48 hours before check-in, to leave no last-minute gap?</li>
+    <li><b>Damage hold (set):</b> card required as a hold only, never for payment. The door code is released only when paid in full <i>and</i> the hold is in place. Card numbers are never typed or saved here. How will the hold be taken (e.g. a card terminal or a payment app)?</li>
+    <li><b>Currency (set):</b> guests choose $ or ₪. Rates stay in ₪. Each payment is converted at the Bank of Israel rate on the day it is paid, so the deposit and balance can use different rates.</li>
+    <li><b>New York homes ($ rate card, see Rate cards).</b> Past rates for reference. Pomona: two-week summer rental $16,000; each extra night $1,000; 50% deposit. New City: Sukkos and Chol Hamoed $18,000; extended group rental $17,700; Pesach second days $7,111.11. Pomona’s maximum occupancy and New City’s exact bedroom layout still need confirming.</li>
+   </ol>
+  </div>
+ </div>
+</section>
+
+<style>
+.hist{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.bar{display:grid;grid-template-columns:42px minmax(0,1fr) 64px;gap:8px;align-items:center;font-size:13px;margin:5px 0}
+.bar i{display:block;height:14px;border-radius:7px;background:var(--dusk)}.bar i.hi{background:var(--rose)}
+.kp b{font-family:"Inter Tight";font-weight:300;font-size:44px;line-height:1;display:block;color:var(--rose)}
+@media(max-width:860px){.hist{grid-template-columns:1fr}}
+</style>
+<section class="wrap" id="history" data-scope="IL">
+ <h2>Regular bookings pay 91% of the card</h2>
+ <p class="mut" style="margin:6px 0 16px">From the rate sheet: 71 regular bookings from 2023 to 2025 (holidays, family use and long stays left out). They earned ₪856,785, against ₪938,000 at today’s card.</p>
+ <div class="hist">
+  <div class="card"><h3>Charged as % of card, by month</h3><div id="bars" style="margin-top:10px"></div><p class="small mut">Pink is at or above the card. No regular bookings in March.</p></div>
+  <div class="card kp" style="display:grid;gap:16px;align-content:start">
+   <div><b>38 of 71</b><span class="mut">regular bookings were 1 night (Shabbat only). The 2-night minimum would have blocked them unless the guests stayed longer.</span></div>
+   <div><b>43 of 91</b><span class="mut">past bookings were charged below today’s card. The rest were at or above it.</span></div>
+   <div><b>Jul–Aug</b><span class="mut">is peak: 25 regular bookings at 95–103% of the card. February is weakest, at 43%.</span></div>
+  </div>
+ </div>
+</section>
+
+<style>
+.mk{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-top:12px}
+.mk .card{display:flex;flex-direction:column;gap:10px}
+.mk textarea{min-height:150px;font-size:14px}
+.mk .acts{display:flex;flex-wrap:wrap;gap:8px}
+.mk a.btn{display:inline-flex;align-items:center;text-decoration:none}
+</style>
+<section class="wrap" id="marketing">
+ <h2>Marketing</h2>
+ <p class="mut" style="margin:6px 0 4px">Ready-to-post captions for the homepage and each home, WhatsApp share buttons, and the design kit with posts, a story, an ad, an e-poster and an e-card. The villa designs scan to the villa page; the e-card and three-homes post go to the homepage.</p>
+ <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"><a class="btn" href="https://claude.ai/artifact/VkFiz8XzdoxKmageXMzARG" style="display:inline-flex;align-items:center;text-decoration:none">Open marketing kit</a><a class="btn ghost" href="https://sba5678.github.io/dream-vacation/" style="display:inline-flex;align-items:center;text-decoration:none">Open Book a Dream Vacation homepage</a></div>
+ <div class="card" style="margin-top:12px"><h3>Links to share</h3><div id="lk" style="display:grid;gap:8px;margin-top:8px"></div></div>
+ <div class="mk" id="mk"></div>
+ <p class="small mut" style="margin-top:10px">In the kit, open any design and use Share › Export to save it as an image or PDF for Instagram, Facebook, WhatsApp status or print.</p>
+</section>
+<style>
+.gl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
+.gl code{background:#160c1a;border:1px solid var(--line);border-radius:10px;padding:10px;display:block;font-size:14px}
+footer{padding:30px 0 50px}
+</style>
+<section class="wrap" id="guestlink">
+ <div class="card">
+  <h3>Book a Dream Vacation link (guest booking page)</h3>
+  <p class="mut small" style="margin:6px 0 10px">Share this with guests. It shows the Dream Rova Villa photos, each home’s capacity, enforces the 2-night minimum and shows no prices or other guests. It is hosted on GitHub Pages and public. The Claude copy (https://claude.ai/artifact/YRhBzxeY1e3DFj72x7iTyT) still works as a backup.</p>
+  <div class="gl"><code id="gurl">Israel: https://sba5678.github.io/dream-vacation/israel/ · USA: https://sba5678.github.io/dream-vacation/usa/</code><button class="btn ghost" id="cpg" type="button">Copy</button></div>
+  <p class="small mut" style="margin-top:8px">Dream Rova Villa requests arrive by email at sba5678@gmail.com or on WhatsApp at +972 54-841-0698 (Yossi). Pomona and New City requests go to Moshe K. by text at (845) 520-3250. Paste each one into Request &amp; quote above.</p>
+  <p class="small mut" style="margin-top:8px">Link straight to one home by adding #Dream-Rova-Villa, #Pomona-Getaway or #Classic-New-City-Mansion to the end. Without an ending it opens the homepage with Israel and USA sections. Guests can switch the page to Hebrew, Yiddish or Spanish; requests always arrive in English.</p>
+ </div>
+ <div class="card" style="margin-top:16px" data-scope="IL">
+  <h3>Dream Rova Villa: sleeping layout (staff only)</h3>
+  <p class="small mut" style="margin:6px 0 10px">5 bedrooms, each with its own bathroom, plus a bathroom in the kitchen area. Sleeps 18.</p>
+  <div class="scroll"><table><thead><tr><th>Floor / room</th><th>Beds</th><th>Bathroom</th></tr></thead><tbody>
+  <tr><td>Main floor, bedroom 1</td><td>2</td><td>En-suite</td></tr>
+  <tr><td>Main floor, bedroom 2</td><td>4 (2 pull-outs with twin American mattresses)</td><td>En-suite</td></tr>
+  <tr><td>Upstairs, bedroom 3</td><td>4</td><td>En-suite</td></tr>
+  <tr><td>Upstairs, bedrooms 4 and 5</td><td><b>8 between them, split to confirm</b></td><td>En-suite</td></tr>
+  <tr><td>Kitchen area</td><td>–</td><td>Extra bathroom</td></tr>
+  <tr><td>Sitting area</td><td>Can be closed off for babies or cots</td><td>–</td></tr>
+  </tbody></table></div>
+ </div>
+ <div class="card" style="margin-top:16px" data-scope="US">
+  <h3>Classic New City Mansion: sleeping layout (staff only)</h3>
+  <p class="small" style="margin:6px 0 0;color:var(--warn)">Newer info: two houses on the property, a main house with about 10 bedrooms and a guest house with about 6 (about 16 in all, to confirm). Maximum occupancy 42. Check-in and check-out 12 PM, quiet hours from 9 PM, parking for 5, garbage in covered bins (bears), pool access and linens not included. Rental manager: Moshe K., (845) 520-3250.</p>
+  <p class="small mut" style="margin:6px 0 10px">10 bedrooms · 4 bathrooms · 36 planned beds · 8 extra sleeping spots · 3 Pack ’n Plays. Planned capacity 44, or 47 with infants.</p>
+  <div class="scroll"><table><thead><tr><th>Floor / room</th><th>Beds</th><th>Bathroom</th></tr></thead><tbody>
+  <tr><td>First floor: 5 connected bedrooms</td><td>16</td><td>1 large shared bathroom</td></tr>
+  <tr><td>Second floor, room 1</td><td>7</td><td>Private</td></tr>
+  <tr><td>Room 2</td><td>2</td><td>Shares with room 3</td></tr>
+  <tr><td>Room 3</td><td>2</td><td>Shares with room 2</td></tr>
+  <tr><td>Room 4 (incl. 2 attic beds)</td><td>5</td><td>Private</td></tr>
+  <tr><td>Room 5</td><td>3</td><td>Shared, <b>to confirm</b></td></tr>
+  <tr><td><b>Beds now</b></td><td><b>35</b></td><td>4 bathrooms</td></tr>
+  </tbody></table></div>
+  <p class="small" style="margin-top:10px;color:var(--warn)">To do: add 1 bed to reach 36 · designate the 8 extra sleeping spots · confirm room 5’s bathroom. 3 Pack ’n Plays are upstairs.</p>
+ </div>
+</section>
+<footer class="wrap small mut">Requests and the rate card are saved in your Google Sheet (Rentals backup). Rova staff see only Dream Rova Villa; New York staff see only Pomona and New City. Only the super admin can change the rate card. Nothing is emailed or added to a calendar automatically.</footer>
+
+<script src="config.js"></script>
+<script>
+const API=(typeof window.DV_API==='string'&&window.DV_API.startsWith('https://'))?window.DV_API:'';
+function startDesk(SCOPE,TOKEN,ROLE){
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const HOMES_ALL=[{n:'Dream Rova Villa',cur:'₪',card:true,max:18,kids:0,rooms:'5 bedrooms, all en-suite; cot space in sitting area'},{n:'Pomona Getaway',cur:'$',max:18,kids:5,rooms:'8 bedrooms, 16 beds, 5.5 bathrooms, indoor pool'},{n:'Classic New City Mansion',cur:'$',max:42,kids:0,rooms:'main house ~10 bedrooms + guest house ~6, parking for 5, 3 Pack ’n Plays'}];
+const inScope=n=>!SCOPE||(SCOPE==='IL'?n==='Dream Rova Villa':n!=='Dream Rova Villa');
+const HOMES=HOMES_ALL.filter(h=>inScope(h.n));
+document.querySelectorAll('[data-scope]').forEach(e=>{if(SCOPE&&e.dataset.scope!==SCOPE)e.style.display='none'});
+if(SCOPE){document.title=(SCOPE==='IL'?'Rova desk':'New York desk');const t=document.querySelector('h1');if(t)t.textContent=SCOPE==='IL'?'Rova desk · Dream Rova Villa':'New York desk · Pomona & New City';}
+const SUN={
+ tz:{"Dream Rova Villa":"Asia/Jerusalem","Pomona Getaway":"America/New_York","Classic New City Mansion":"America/New_York"},
+ ll:{"Dream Rova Villa":[31.776,35.234],"Pomona Getaway":[41.167,-74.043],"Classic New City Mansion":[41.147,-73.989]},
+ out:{"Dream Rova Villa":40,"Pomona Getaway":72,"Classic New City Mansion":72},
+ set(y,m,d,lat,lon){const r=Math.PI/180,N=Math.round((Date.UTC(y,m-1,d)-Date.UTC(y,0,0))/864e5),lh=lon/15,t=N+((18-lh)/24),M=0.9856*t-3.289;
+  let L=(M+1.916*Math.sin(M*r)+0.020*Math.sin(2*M*r)+282.634)%360;if(L<0)L+=360;
+  let RA=(Math.atan(0.91764*Math.tan(L*r))/r)%360;if(RA<0)RA+=360;RA=(RA+(Math.floor(L/90)*90-Math.floor(RA/90)*90))/15;
+  const sd=0.39782*Math.sin(L*r),cd=Math.cos(Math.asin(sd)),ch=(Math.cos(90.833*r)-sd*Math.sin(lat*r))/(cd*Math.cos(lat*r));
+  const H=Math.acos(ch)/r/15,T=H+RA-0.06571*t-6.622;let UT=(T-lh)%24;if(UT<0)UT+=24;
+  let ms=Date.UTC(y,m-1,d)+UT*36e5; if(UT<6) ms+=864e5; return ms;},
+ fmt(ms,tz){return new Date(ms).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:tz})},
+ depart(home,iso){const[y,m,d]=iso.split('-').map(Number),[la,lo]=this.ll[home],s=this.set(y,m,d,la,lo),tz=this.tz[home];
+  return {sunset:this.fmt(s,tz),shabbat:this.fmt(s+this.out[home]*6e4,tz),leave:this.fmt(s+(this.out[home]+90)*6e4,tz)}}
+};
+
+function stayTimes(home,ci,co){
+  const di=parse(ci).getDay(),dd=parse(co).getDay();
+  const nc=home==='Classic New City Mansion';
+  const arrive=di===5?'Anytime Friday':(nc?'From 12:00 PM':'From 4:00 PM');
+  let depart=nc?'By 12:00 PM':'By 11:00 AM',sat=false,info='';
+  if(dd===6){const x=SUN.depart(home,co);sat=true;depart=`Saturday night by ${x.leave}`;info=`Shabbat ends ${x.shabbat} (sunset ${x.sunset} + ${SUN.out[home]} min). Departure is 1.5 hours after.`}
+  return {arrive,depart,sat,info};
+}
+const OLD={'Apt 8':'Dream Rova Villa','Jewish Quarter Old City Dream Villa':'Dream Rova Villa','Pomona Home':'Pomona Getaway','New City Home':'Classic New City Mansion'};
+const STAT=['Submitted','Needs Rate Review','Quote Sent','Approved','Declined','Expired','Cancelled'];
+const ACTIVE=['Submitted','Needs Rate Review','Quote Sent'];
+const MIN=2;
+const DEFAULT={
+ tiers:{peak:{label:'Peak',was:'American',first:12000,extra:6000},std:{label:'Standard',was:'Israeli',first:12000,extra:6000},lm:{label:'Last-minute floor',was:'Last-minute',first:7500,extra:4000}},
+ exc:[
+  {id:'none',n:'None',std:0,peak:0,per:'',exempt:false},
+  {id:'rh',n:'Rosh Hashana',std:18000,peak:24000,per:'Package, 2–3 nights',exempt:true},
+  {id:'yk',n:'Yom Kippur',std:7500,peak:9000,per:'Package',exempt:true},
+  {id:'suk',n:'Sukkot (whole chag)',std:null,peak:165000,per:'Package · quote standard',exempt:true},
+  {id:'pes',n:'Pesach (whole chag)',std:null,peak:120000,per:'Package · quote standard',exempt:true},
+  {id:'cpl',n:'Couple / 2 guests',std:5000,peak:6000,per:'Per Shabbat + extra nights',exempt:false},
+  {id:'long',n:'Long stay (1 month+)',std:40000,peak:40000,per:'Per month, cleaning extra',exempt:true},
+  {id:'mon',n:'Monthly tenant',std:null,peak:null,per:'Separate agreement',exempt:true},
+  {id:'fam',n:'Family',std:1000,peak:1000,per:'Cleaning only',exempt:true}],
+ us:{
+  'Pomona Getaway':{wknd:4000,peak:5000,night:1000,blackout:true,pk:[{id:'pom2w',n:'Two-week summer rental',amt:16000,nights:14}]},
+  'Classic New City Mansion':{wknd:6000,night:null,blackout:false,pk:[{id:'ncsuk',n:'Sukkos & Chol Hamoed',amt:18000},{id:'ncgrp',n:'Extended group rental',amt:17700},{id:'ncpes',n:'Pesach second days',amt:7111.11}]}},
+ periods:[
+  {n:'Winter vacation',k:'peak',a:'2026-12-24',b:'2027-01-03'},
+  {n:'Midwinter vacation',k:'peak',a:'2027-02-12',b:'2027-02-21'},
+  {n:'Pesach',k:'hol',a:'2027-04-20',b:'2027-05-01'},
+  {n:'Summer vacation',k:'peak',a:'2027-06-27',b:'2027-09-01'},
+  {n:'Sukkos',k:'hol',a:'2027-10-14',b:'2027-10-26'},
+  {n:'Winter vacation',k:'peak',a:'2027-12-24',b:'2028-01-02'},
+  {n:'Midwinter vacation',k:'peak',a:'2028-02-18',b:'2028-02-27'},
+  {n:'Pesach',k:'hol',a:'2028-04-09',b:'2028-04-20'},
+  {n:'Summer vacation',k:'peak',a:'2028-06-25',b:'2028-09-01'},
+  {n:'Sukkos',k:'hol',a:'2028-10-03',b:'2028-10-15'}],
+ confirmedAt:null};
+let RC=JSON.parse(JSON.stringify(DEFAULT)), REQS=[], db=null, listKey=null;
+const pad=n=>String(n).padStart(2,'0'),iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse=s=>{if(!s)return null;const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const today=()=>parse(iso(new Date()));
+const nights=(a,b)=>a&&b?Math.round((parse(b)-parse(a))/864e5):null;
+const fmtD=s=>s?parse(s).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'2-digit'}):'–';
+const money=(v,c)=>v==null||v===''||isNaN(v)?'–':c+Number(v).toLocaleString('en-US');
+const overlap=(a,b)=>a.home===b.home&&a.ci<b.co&&b.ci<a.co;
+function checkOf(r){
+  const others=REQS.filter(x=>x.id!==r.id&&x.ci&&x.co&&overlap(r,x));
+  const hard=others.filter(x=>x.status==='Approved'), soft=others.filter(x=>ACTIVE.includes(x.status));
+  if(hard.length) return {k:'bad',t:'Clashes with approved',w:hard};
+  if(soft.length) return {k:'warn',t:'Overlaps another request',w:soft};
+  return {k:'ok',t:'No overlap',w:[]};
+}
+const ageDays=r=>r.created?Math.floor((Date.now()-r.created)/864e5):0;
+const stale=r=>ACTIVE.includes(r.status)&&ageDays(r)>=7;
+const LISTS={
+ review:{t:'Need a price',f:r=>['Submitted','Needs Rate Review'].includes(r.status)},
+ conflict:{t:'Date conflicts',cls:'bad',f:r=>(ACTIVE.includes(r.status)||r.status==='Approved')&&checkOf(r).k!=='ok'},
+ quoted:{t:'Quotes out',f:r=>r.status==='Quote Sent'},
+ upcoming:{t:'Approved, upcoming',f:r=>r.status==='Approved'&&r.co&&parse(r.co)>=today()},
+ stale:{t:'Stale 7+ days',cls:'warn',f:stale},
+ balance:{t:'Code locked (balance or hold)',cls:'bad',f:r=>r.status==='Approved'&&(!r.bpaid||!r.hold)&&r.co&&parse(r.co)>=today()}};
+const statusPill=s=>`<span class="pill ${s==='Approved'?'p-ok':['Declined','Expired','Cancelled'].includes(s)?'p-mut':'p-warn'}">${esc(s)}</span>`;
+const sortR=a=>a.slice().sort((x,y)=>(x.ci||'').localeCompare(y.ci||''));
+function rowHTML(r,withCheck){
+  const c=checkOf(r),h=HOMES.find(x=>x.n===r.home)||{cur:''};
+  return `<tr class="click" data-id="${esc(r.id)}"><td data-l="Request">${esc(r.rid||r.id.slice(-6))}<div class="small mut">${ageDays(r)}d old</div></td><td data-l="Guest">${esc(r.name)}<div class="small mut">${esc(r.contact)}</div></td><td data-l="Home">${esc(r.home)}</td><td data-l="Dates">${fmtD(r.ci)} → ${fmtD(r.co)}</td><td data-l="Nights">${esc(nights(r.ci,r.co)??'–')}${r.override?' <span class="pill p-warn">override</span>':''}</td>${withCheck?`<td data-l="Check"><span class="pill p-${c.k}">${esc(c.t)}</span>${c.w.map(w=>`<div class="small mut">${esc(w.name||'?')} ${fmtD(w.ci)}–${fmtD(w.co)}</div>`).join('')}</td>`:''}<td data-l="Status">${statusPill(r.status)}${r.status==='Approved'?`<div class="small ${r.bpaid&&r.hold?'':'mut'}">${r.bpaid&&r.hold?'Paid · hold in place · code OK':r.bpaid?'Paid · hold missing · code locked':r.dpaid?'Deposit paid · code locked':'Deposit due'}</div>`:''}</td><td data-l="Quote">${money(r.quote,h.cur)}</td></tr>`;
+}
+function renderTiles(){
+  $('tiles').innerHTML=Object.entries(LISTS).map(([k,L])=>{const items=sortR(REQS.filter(L.f));
+    const prev=items.slice(0,3).map(r=>`${esc(r.name||'?')} · ${esc(r.home)} · ${fmtD(r.ci)}`).join('<br>')||'Nothing here';
+    return `<button class="tile ${items.length&&L.cls?L.cls:''} ${listKey===k?'on':''}" data-k="${k}" type="button"><b>${items.length}</b><span>${L.t}</span><div class="tip">${prev}</div></button>`}).join('');
+}
+function renderList(){
+  if(!listKey){$('listp').style.display='none';return}
+  $('listp').style.display='block'; $('lsel').value=listKey;
+  const q=$('lq').value.trim().toLowerCase();
+  const items=sortR(REQS.filter(LISTS[listKey].f)).filter(r=>!q||[r.name,r.contact,r.home,r.ci,r.co,r.rid,fmtD(r.ci)].join(' ').toLowerCase().includes(q));
+  $('lbody').innerHTML=items.map(r=>rowHTML(r,false)).join('')||'<tr><td colspan="7" class="mut">No requests match.</td></tr>';
+}
+function renderReqs(){
+  $('rbody').innerHTML=sortR(REQS).map(r=>rowHTML(r,true)).join('')||'<tr><td colspan="8" class="mut">No requests yet. Paste one from the guest page above.</td></tr>';
+  $('rcount').textContent=REQS.length+' total';
+}
+function renderAll(){renderTiles();renderList();renderReqs();calc();}
+// ---------- quote ----------
+$('h').innerHTML=HOMES.map(h=>`<option>${h.n}</option>`).join('');
+$('st').innerHTML=STAT.map(s=>`<option>${s}</option>`).join('');
+function fillExc(){const v=$('exc').value,U=RC.us&&RC.us[$('h').value];$('exc').innerHTML=(U?[{id:'none',n:'None (nightly rate)'}].concat(U.pk):RC.exc).map(e=>`<option value="${e.id}">${esc(e.n)}</option>`).join('');if(v&&[...$('exc').options].some(o=>o.value===v))$('exc').value=v;$('tier').disabled=!!U;}
+function cur(){const r={id:$('rid').value||'new',home:$('h').value,ci:$('ci').value,co:$('co').value,status:$('st').value};return r}
+function inPeriods(ci,n,kind){const hit=[];for(let i=0;i<n;i++){const d=parse(ci);d.setDate(d.getDate()+i);const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');(RC.periods||[]).forEach(p=>{if((!kind||p.k===kind)&&p.a&&p.b&&k>=p.a&&k<p.b&&!hit.includes(p.n))hit.push(p.n)})}return hit}
+function estUS(hn,ci,n,pkid){const U=RC.us[hn],L=[],F=[];let tot=null;
+  const pk=U.pk.find(p=>p.id===pkid);
+  if(pk){tot=pk.amt;L.push([pk.n,money(pk.amt,'$')]);
+    if(pk.nights&&n>pk.nights){if(U.night){const ex=(n-pk.nights)*U.night;tot+=ex;L.push([`${n-pk.nights} extra night${n-pk.nights>1?'s':''} × ${money(U.night,'$')}`,money(ex,'$')])}else{tot=null;F.push(['warn','Stay is longer than the package. Set an extra-night rate to price the rest.'])}}
+    else if(pk.nights&&n<pk.nights)F.push(['warn',`Package is for ${pk.nights} nights; this stay is ${n}.`]);
+    return{tot,L,F}}
+  const hit=inPeriods(ci,n,'hol'),pk2=inPeriods(ci,n,'peak');
+  if(hit.length&&U.blackout){L.push([`${hit.join(' & ')} period`,'Quote individually']);F.push(['warn',`${hn}: the weekend rate does not apply during ${hit.join(' and ')}. Quote this stay individually${U.pk.length?' or pick a package':''}.`]);return{tot:null,L,F}}
+  if(hit.length)F.push(['warn',`Dates fall in ${hit.join(' and ')}. Check whether a holiday package fits better.`]);
+  const usePeak=pk2.length&&U.peak, wr=usePeak?U.peak:U.wknd;
+  let wk=0,other=0;
+  for(let i=0;i<n;i++){const d=parse(ci);d.setDate(d.getDate()+i);const w=d.getDay();
+    if(w===5){wk++;if(i+1<n){i++}} else if(w===6&&i===0){wk++} else other++}
+  tot=0;
+  if(wk){tot+=wk*wr;L.push([`${wk} ${usePeak?'peak ':''}weekend${wk>1?'s':''} (Fri–Sun${usePeak?', '+pk2.join(' & '):''}) × ${money(wr,'$')}`,money(wk*wr,'$')])}
+  if(other){if(U.night){tot+=other*U.night;L.push([`${other} other night${other>1?'s':''} × ${money(U.night,'$')}`,money(other*U.night,'$')])}else{tot=null;L.push([`${other} other night${other>1?'s':''}`,'rate not set']);F.push(['warn',`No rate for nights outside Fri–Sun at ${hn}. Enter an extra-night rate in the rate card, or quote individually.`])}}
+  return{tot,L,F}}
+function estIL(ci,n,tierK){const T=RC.tiers[tierK];let fri=false;for(let i=0;i<n;i++){const d=parse(ci);d.setDate(d.getDate()+i);if(d.getDay()===5)fri=true}
+  const L=[[`${T.label} tier`,'']];let tot;
+  if(fri){tot=T.first+T.extra*(n-1);L.push(['First night (incl. Friday)',money(T.first,'₪')]);if(n>1)L.push([`${n-1} extra night${n>2?'s':''} × ${money(T.extra,'₪')}`,money(T.extra*(n-1),'₪')])}
+  else{tot=T.extra*n;L.push([`${n} midweek night${n>1?'s':''} × ${money(T.extra,'₪')}`,money(T.extra*n,'₪')])}
+  return{tot,L,F:[]}}
+let lastSug=null;
+function calc(){
+  fillExc();
+  const home=HOMES.find(x=>x.n===$('h').value), ci=$('ci').value, co=$('co').value, n=nights(ci,co);
+  $('qhome').textContent=$('h').value; const F=[], L=[]; lastSug=null;
+  if(n==null){$('qtot').textContent='–';$('qsub').textContent='Pick dates';$('qflags').innerHTML='';$('qlines').innerHTML='';return}
+  const exc=RC.exc.find(e=>e.id===$('exc').value)||RC.exc[0];
+  const lead=Math.round((parse(ci)-today())/864e5);
+  if(n<=0) F.push(['bad','Check-out must be after check-in.']);
+  const exempt=exc.id!=='none'&&exc.exempt;
+  if(n>0&&n<MIN&&!exempt){ if($('ovr').checked&&$('ovrr').value.trim()) F.push(['warn',`Under the 2-night minimum. Override noted: ${$('ovrr').value.trim()}`]); else F.push(['bad',`Below the ${MIN}-night minimum. Change the dates, pick an exempt package, or override with a reason.`]); }
+  const c=checkOf(cur()); F.push([c.k,c.k==='ok'?'No overlap with other requests for this home.':c.t+': '+c.w.map(w=>`${w.name||'?'} (${w.status}) ${fmtD(w.ci)}–${fmtD(w.co)}`).join('; ')]);
+  if(!RC.confirmedAt&&home.card) F.push(['warn','Draft rate card. Confirm it below before sending estimates.']);
+  {const m=($('gg').value.match(/\d+/g)||[]).map(Number),ad=m[0]||0,kd=m[1]||0;
+   if(ad>home.max) F.push(['bad',`${home.n} sleeps up to ${home.max}. Request is for ${ad}.`]);
+   else if(kd>home.kids) F.push(['bad',home.kids?`Up to ${home.kids} extra little children allowed. Request has ${kd}.`:'No extra little children beyond 18.']);
+   F.push(['ok',`Capacity: ${home.rooms}, sleeps ${home.max}${home.kids?` + ${home.kids} little children`:''}.`]);}
+  let tierK=$('tier').value; if(tierK==='auto') tierK=lead<=7&&lead>=0?'lm':'std';
+  const T=RC.tiers[tierK];
+  let fri=false; for(let i=0;i<n;i++){const d=parse(ci);d.setDate(d.getDate()+i);if(d.getDay()===5)fri=true}
+  if(home.card&&n>0){
+    if(exc.id==='none'){ const sug=fri?T.first+T.extra*(n-1):T.extra*n; lastSug=sug;
+      L.push([`${T.label} tier${$('tier').value==='auto'?' (auto)':''}`,'']);
+      if(fri){L.push(['First night (incl. Friday)',money(T.first,'₪')]); if(n>1)L.push([`${n-1} extra night${n>2?'s':''} × ${money(T.extra,'₪')}`,money(T.extra*(n-1),'₪')]);}
+      else L.push([`${n} midweek night${n>1?'s':''} × ${money(T.extra,'₪')}`,money(T.extra*n,'₪')]);
+    } else {
+      const base=tierK==='peak'?exc.peak:exc.std;
+      if(base==null){L.push([exc.n,'Quote individually']);}
+      else if(exc.id==='cpl'){const ex=Math.max(0,n-1)*T.extra;lastSug=base+ex;L.push([exc.n+' (Shabbat)',money(base,'₪')]);if(ex)L.push([`${n-1} extra night(s)`,money(ex,'₪')]);}
+      else if(exc.id==='long'){const m=Math.max(1,Math.round(n/30*10)/10);lastSug=Math.round(base*m);L.push([`${m} month(s) × ${money(base,'₪')}`,money(lastSug,'₪')]);L.push(['Cleaning','extra']);}
+      else {lastSug=base;L.push([exc.n,money(base,'₪')]);}
+    }
+    if(lastSug!=null&&$('late').checked&&!stayTimes(home.n,ci,co).sat){const lc=Math.round(lastSug/n*0.2);lastSug+=lc;L.push(['Late check-out to 2 PM (20% of a night)',money(lc,home.cur)]);}
+    L.push(['Lead time',lead>=0?lead+' days':'past date']);
+  } else if(n>0&&RC.us&&RC.us[home.n]){
+    const E=estUS(home.n,ci,n,$('exc').value); lastSug=E.tot; E.L.forEach(x=>L.push(x)); E.F.forEach(x=>F.push(x));
+    if(!RC.confirmedAt) F.push(['warn','Draft rate card. Confirm it below before sending estimates.']);
+    if(lastSug!=null&&$('late').checked&&!stayTimes(home.n,ci,co).sat){const lc=Math.round(lastSug/n*0.2);lastSug+=lc;L.push(['Late check-out to 2 PM (20% of a night)',money(lc,'$')]);}
+    L.push(['Lead time',lead>=0?lead+' days':'past date']);
+  } else if(n>0){ L.push(['No rate card for this home','Manual quote']); }
+  if(n>0){const T=stayTimes(home.n,ci,co);L.push(['Arrive',T.arrive]);L.push(['Depart',T.depart+($('late').checked&&!T.sat?' → 2:00 PM late check-out':'')]);if(T.info)L.push(['Shabbat',T.info]);$('latew').style.display=T.sat?'none':'flex';}
+  $('qtot').textContent=lastSug!=null?money(lastSug,home.cur):'Quote individually';
+  $('qsub').textContent=`${n} night${n===1?'':'s'} · ${fmtD(ci)} → ${fmtD(co)}${fri?' · includes Friday':''}`;
+  $('qflags').innerHTML=F.map(([k,t])=>`<div class="flag ${k}">${esc(t)}</div>`).join('');
+  $('qlines').innerHTML=L.map(([a,b])=>`<div><span class="mut">${esc(a)}</span><b>${esc(b)}</b></div>`).join('');
+  $('fq').placeholder=lastSug!=null?'Estimate '+lastSug:'Estimate total';
+  {const nm=$('gn').value.trim();$('fql').textContent=nm?`Estimate for ${nm}`:'Estimate';}
+  if(!$('fq').dataset.typed){$('fq').value=lastSug!=null?lastSug:'';}
+  {const il=home.cur==='₪';$('fxwrap').style.display=il?'':'none';if(!il){$('pcur').value='USD';$('pcur').dataset.forced='1'}else if($('pcur').dataset.forced){$('pcur').value='ILS';$('pcur').dataset.forced=''}}
+  pay();
+}
+function pay(){
+  const home=HOMES.find(x=>x.n===$('h').value),q=Number(String($('fq').value||lastSug||'').replace(/[^\d.]/g,''));
+  const dep=q?Math.round(q/2):'';$('dep').value=dep;
+  const ci=$('ci').value,lead=ci?Math.round((parse(ci)-today())/864e5):null;
+  let k='warn',t='Door code: locked. ';
+  if(!$('dpaid').checked) t+='Waiting for the 50% deposit'+(dep?` (${money(dep,home.cur)})`:'')+'. Dates are not reserved until it is paid.';
+  else if(!$('bpaid').checked){ t+=`Balance ${dep?money(q-dep,home.cur)+' ':''}is due before arrival. No code until it is paid, no exceptions.`; if(lead!=null&&lead<=2){k='bad';t+=lead<0?' Arrival date has passed.':` Arrival in ${lead} day${lead===1?'':'s'}.`} }
+  else if(!$('hold').checked){t+='Paid in full, but the damage hold card is not in place yet.'}
+  else {k='ok';t='Paid in full and damage hold in place. Door code can be sent.'}
+  $('codebox').className='flag '+k;$('codebox').textContent=t;
+  const F=[],rd=parseFloat($('rdep').value),rb=parseFloat($('rbal').value),bal=q&&dep?q-dep:0,usd=$('pcur').value==='USD';
+  if(home.cur==='$'&&q){F.push(['Deposit',money(dep,'$')]);F.push(['Balance',money(bal,'$')]);}
+  if(home.cur==='₪'&&q){
+    if(usd){F.push(['Deposit in $',rd?money(Math.round(dep/rd),'$')+' at '+rd:'enter deposit-day rate']);F.push(['Balance in $',rb?money(Math.round(bal/rb),'$')+' at '+rb:'enter on the day they pay']);}
+    else {F.push(['Deposit','₪'+dep.toLocaleString('en-US')]);F.push(['Balance','₪'+bal.toLocaleString('en-US')]);if(rd)F.push(['Deposit ≈ $',money(Math.round(dep/rd),'$')]);}
+  }
+  $('fx').innerHTML=F.map(([a,b])=>`<div><span class="mut">${esc(a)}</span><b>${esc(b)}</b></div>`).join('');
+}
+['h','ci','co','tier','exc','ovrr','st','gg','gn'].forEach(i=>$(i).addEventListener('input',calc));$('fq').addEventListener('input',()=>{$('fq').dataset.typed=$('fq').value.trim()?'1':''});$('late').addEventListener('change',calc);['fq','dpaid','bpaid','hold','rdep','rbal','pcur'].forEach(i=>$(i).addEventListener('input',pay));$('pcur').addEventListener('change',pay);$('hold').addEventListener('change',pay);['dpaid','bpaid'].forEach(i=>$(i).addEventListener('change',pay));
+$('ovr').addEventListener('change',()=>{$('ovrw').style.display=$('ovr').checked?'block':'none';calc()});
+$('ci').addEventListener('change',()=>{if($('ci').value&&(!$('co').value||nights($('ci').value,$('co').value)<1)){const d=parse($('ci').value);d.setDate(d.getDate()+MIN);$('co').value=iso(d)}calc()});
+$('parse').addEventListener('click',()=>{
+  const t=$('paste').value, g=k=>(t.match(new RegExp('^'+k+':\\s*(.+)$','mi'))||[])[1]?.trim()||'';
+  const dt=s=>{if(!s)return'';const d=new Date(s.replace(/^\w+,\s*/,''));return isNaN(d)?'':iso(d)};
+  const hn=g('Home').replace(/\s*\((Israel|USA)\)\s*$/,'');const home=OLD[hn]||hn; if(HOMES.some(h=>h.n===home))$('h').value=home;
+  $('ci').value=dt(g('Check-in'));$('co').value=dt(g('Check-out'));
+  $('gn').value=g('Name');$('gc').value=[g('Email'),g('Phone')].filter(x=>x&&x!=='–').join(' · ');$('gg').value=g('Guests');
+  $('nt').value=[/^yes/i.test(g('Catering'))?'CATERING: asked about catering the Shabbos':'',g('Type'),g('Contact by')&&('Contact by '+g('Contact by')),g('Notes')!=='–'?g('Notes'):''].filter(Boolean).join(' · ');
+  $('pcur').value=/dollar|\$/i.test(g('Currency'))?'USD':'ILS';$('late').checked=/late check-out/i.test(g('Depart'));$('rid').value='';$('st').value='Submitted';$('fq').value='';$('fq').dataset.typed='';$('dep').value='';$('dpaid').checked=false;$('bpaid').checked=false;
+  $('ridtxt')&&0; window._rid=(t.match(/REQ-[A-Z0-9]+/)||[])[0]||''; calc();
+  $('smsg').textContent=$('ci').value?'Filled from paste. Check it, then Save request.':'Couldn’t read the dates. Please fill them in.';
+});
+function clearF(){$('fq').dataset.typed='';['rid','ci','co','gn','gc','gg','nt','fq','dep','ovrr','paste'].forEach(i=>$(i).value='');$('ovr').checked=false;$('late').checked=false;$('dpaid').checked=false;$('bpaid').checked=false;$('hold').checked=false;$('rdep').value='';$('rbal').value='';$('pcur').value='ILS';$('ovrw').style.display='none';$('st').value='Submitted';$('exc').value='none';$('tier').value='auto';window._rid='';$('smsg').textContent='';calc()}
+$('clr').addEventListener('click',clearF);
+function load(r){$('fq').dataset.typed=(r.quote!=null&&r.quote!=='')?'1':'';$('rid').value=r.id;$('h').value=r.home;$('ci').value=r.ci||'';$('co').value=r.co||'';$('gn').value=r.name||'';$('gc').value=r.contact||'';$('gg').value=r.guests||'';$('nt').value=r.notes||'';$('fq').value=r.quote??'';$('dep').value=r.deposit??'';$('st').value=r.status;$('exc').value=r.exc||'none';$('tier').value=r.tier||'auto';$('ovr').checked=!!r.override;$('late').checked=!!r.late;$('ovrr').value=r.override||'';$('ovrw').style.display=r.override?'block':'none';$('dpaid').checked=!!r.dpaid;$('hold').checked=!!r.hold;$('pm').value=r.pm||'Zelle (sba5678@gmail.com)';$('pcur').value=r.pcur||'ILS';$('rdep').value=r.rdep||'';$('rbal').value=r.rbal||'';$('bpaid').checked=!!r.bpaid;window._rid=r.rid||'';calc();$('quote').scrollIntoView({behavior:'smooth'})}
+document.addEventListener('click',e=>{const tr=e.target.closest('tr.click');if(tr){const r=REQS.find(x=>x.id===tr.dataset.id);if(r)load(r)}
+  const t=e.target.closest('.tile');if(t){listKey=listKey===t.dataset.k?null:t.dataset.k;renderTiles();renderList();if(listKey)$('listp').scrollIntoView({behavior:'smooth',block:'nearest'})}});
+$('lsel').innerHTML=Object.entries(LISTS).map(([k,L])=>`<option value="${k}">${L.t}</option>`).join('');
+$('lsel').addEventListener('change',()=>{listKey=$('lsel').value;renderTiles();renderList()});
+$('lq').addEventListener('input',renderList);$('lclose').addEventListener('click',()=>{listKey=null;renderTiles();renderList()});
+$('save').addEventListener('click',async()=>{
+  const n=nights($('ci').value,$('co').value), exc=RC.exc.find(e=>e.id===$('exc').value);
+  if(!$('ci').value||!$('co').value||n<=0){$('smsg').textContent='Add valid dates first.';return}
+  if(n<MIN&&!(exc&&exc.id!=='none'&&exc.exempt)&&!($('ovr').checked&&$('ovrr').value.trim())){$('smsg').textContent=`Under the ${MIN}-night minimum. Override with a reason to save.`;return}
+  if($('st').value==='Approved'&&!$('dpaid').checked){$('smsg').textContent='Mark the 50% deposit paid before approving. The dates are only reserved once it is in.';return}
+  if($('bpaid').checked&&!$('dpaid').checked){$('smsg').textContent='Balance can’t be paid before the deposit.';return}
+  if($('st').value==='Approved'){const c=checkOf(cur());if(c.k==='bad'){$('smsg').textContent='Can’t approve: these dates clash with an approved booking.';return}}
+  if(!db){$('smsg').textContent='Not connected, so nothing was saved. Log in again.';return}
+  const id=$('rid').value||('r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
+  const prev=REQS.find(x=>x.id===id);
+  const doc={id,rid:window._rid||prev?.rid||('REQ-'+id.slice(-6).toUpperCase()),home:$('h').value,ci:$('ci').value,co:$('co').value,name:$('gn').value.trim(),contact:$('gc').value.trim(),guests:$('gg').value.trim(),notes:$('nt').value.trim(),status:$('st').value,quote:$('fq').value===''?null:Number($('fq').value.replace(/[^\d.]/g,'')),deposit:$('dep').value===''?null:Number($('dep').value.replace(/[^\d.]/g,'')),suggested:lastSug,exc:$('exc').value,tier:$('tier').value,override:$('ovr').checked?$('ovrr').value.trim():'',late:$('late').checked,dpaid:$('dpaid').checked,hold:$('hold').checked,pm:$('pm').value,pcur:$('pcur').value,rdep:$('rdep').value,rbal:$('rbal').value,bpaid:$('bpaid').checked,created:prev?.created||Date.now(),updated:Date.now()};
+  try{await db.doc('requests/'+id).set(doc);$('rid').value=id;$('smsg').textContent='Saved.';}catch(err){$('smsg').textContent='Couldn’t save: '+(err&&err.message||'refused');}
+});
+$('cpq').addEventListener('click',async()=>{
+  const home=HOMES.find(x=>x.n===$('h').value),n=nights($('ci').value,$('co').value),q=$('fq').value||lastSug;
+  const t=`Hi ${$('gn').value||''},\n\nThank you for your request for ${$('h').value}.\nDates: ${fmtD($('ci').value)} to ${fmtD($('co').value)} (${n} nights)\nArrive: ${stayTimes(home.n,$('ci').value,$('co').value).arrive}\nDepart: ${stayTimes(home.n,$('ci').value,$('co').value).depart}${$('late').checked?' (late check-out until 2 PM included; after 2 PM a full extra night is charged)':''}\nEstimate: ${money(Number(String(q).replace(/[^\d.]/g,'')),home.cur)}\n\nThis is an estimate. All bookings are subject to availability and the manager’s approval. The home is strictly Glatt kosher.\n\nPayment terms:\n• 50% deposit (${money(Number($('dep').value),home.cur)}) is due to reserve. The dates are held only once it is received.\n• The remaining 50% (${money(Number(String(q).replace(/[^\d.]/g,''))-Number($('dep').value),home.cur)}) is due before your arrival time.\n• The door code is sent only after full payment. There are no exceptions on arrival day.${(()=>{const rd=parseFloat($('rdep').value),dep=Number($('dep').value);return $('pcur').value==='USD'&&home.cur==='₪'?`\n\nYou chose to pay in dollars. The deposit is ${rd?money(Math.round(dep/rd),'$')+` at today’s Bank of Israel rate of ₪${rd}/$`:'converted at the Bank of Israel rate on the day you pay'}. The balance is converted at the rate on the day you pay it.`:''})()}${home.n==='Dream Rova Villa'?'\n\nHouse rule: garbage may not be left outdoors. Please follow the directions to the Rova communal garbage near the home.':''}${home.n==='Classic New City Mansion'?'\n\nHouse rules: quiet hours from 9 PM · parking for up to 5 cars · all garbage in covered bins (bears in the area) · pool access and linens are not included · leave the home clean and return furniture to its place · the person who books is responsible for payments, damage and guests following the rules.':''}${home.n!=='Dream Rova Villa'?'\n\nQuestions: Moshe K., rental manager, (845) 520-3250.':''}\n\nHow to pay: Zelle to sba5678@gmail.com (please put your name and dates in the memo), or cash delivery by arrangement. We don’t accept credit cards for payment.\n• A credit card is required as a damage hold. It is not charged unless there is damage. We will arrange it with you directly. Please don’t send card numbers by email or WhatsApp.\n\nMinimum stay is 2 nights.`;
+  try{await navigator.clipboard.writeText(t);$('smsg').textContent='Quote text copied.'}catch(e){$('smsg').textContent=t}
+});
+// ---------- rate card ----------
+function renderRC(){
+  $('tiers').innerHTML=Object.entries(RC.tiers).map(([k,T])=>`<tr><td>${esc(T.label)}</td><td><input data-t="${k}" data-f="first" value="${T.first}" inputmode="numeric" aria-label="${esc(T.label)} first night"></td><td><input data-t="${k}" data-f="extra" value="${T.extra}" inputmode="numeric" aria-label="${esc(T.label)} extra night"></td><td>${money(T.first+T.extra,'₪')}</td><td class="mut small">${esc(T.was)}</td></tr>`).join('');
+  $('excs').innerHTML=RC.exc.filter(e=>e.id!=='none').map(e=>`<tr><td>${esc(e.n)}</td><td><input data-e="${e.id}" data-f="std" value="${e.std??''}" placeholder="Quote" aria-label="${esc(e.n)} standard"></td><td><input data-e="${e.id}" data-f="peak" value="${e.peak??''}" placeholder="Quote" aria-label="${esc(e.n)} peak"></td><td class="small mut">${esc(e.per)}</td><td><label class="chk"><input type="checkbox" data-e="${e.id}" data-f="exempt" ${e.exempt?'':'checked'}> applies</label></td></tr>`).join('');
+  $('rcstat').textContent=RC.confirmedAt?'Rate card confirmed '+new Date(RC.confirmedAt).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'Rate card: not yet confirmed';
+  $('rcstat').className='pill '+(RC.confirmedAt?'p-ok':'p-warn');
+  $('usrc').innerHTML=Object.entries(RC.us||{}).map(([h,U])=>`<tr><td><b>${esc(h)}</b></td><td>Weekend, Fri–Sun${U.blackout?' (regular dates)':''}</td><td><input data-uh="${esc(h)}" data-uw="1" value="${U.wknd??''}" placeholder="Set rate" inputmode="decimal" aria-label="${esc(h)} weekend"></td></tr>${U.peak!==undefined?`<tr><td></td><td>Peak weekend, Fri–Sun (summer, winter and midwinter vacations)</td><td><input data-uh="${esc(h)}" data-upk="1" value="${U.peak??''}" placeholder="Set rate" inputmode="decimal" aria-label="${esc(h)} peak weekend"></td></tr>`:''}<tr><td></td><td>Extra night (outside Fri–Sun)</td><td><input data-uh="${esc(h)}" data-un="1" value="${U.night??''}" placeholder="Not set" inputmode="decimal" aria-label="${esc(h)} extra night"></td></tr>`+U.pk.map(p=>`<tr><td></td><td>${esc(p.n)}${p.nights?` (${p.nights} nights)`:''}</td><td><input data-uh="${esc(h)}" data-up="${p.id}" value="${p.amt??''}" placeholder="Quote" inputmode="decimal" aria-label="${esc(h)} ${esc(p.n)}"></td></tr>`).join('')).join('');
+  $('pers').innerHTML=(RC.periods||[]).map((p,i)=>`<tr><td><input data-pi="${i}" data-pf="n" value="${esc(p.n)}" aria-label="Period name"></td><td><select data-pi="${i}" data-pf="k" aria-label="${esc(p.n)} type"><option value="peak"${p.k==='peak'?' selected':''}>Peak rate</option><option value="hol"${p.k==='hol'?' selected':''}>Quote individually</option></select></td><td><input type="date" data-pi="${i}" data-pf="a" value="${p.a}" aria-label="${esc(p.n)} from"></td><td><input type="date" data-pi="${i}" data-pf="b" value="${p.b}" aria-label="${esc(p.n)} until"></td></tr>`).join('');
+  renderHow();
+  fillExc();
+}
+function renderHow(){
+  const ex=(t,ci,co,f)=>{const n=nights(ci,co),E=f(ci,n);return `<div class="card" style="margin-top:10px;background:var(--card2)"><b>${t}</b><div class="small mut">${fmtD(ci)} → ${fmtD(co)} · ${n} night${n>1?'s':''}</div>${E.L.filter(x=>x[1]).map(([a,b])=>`<div style="display:flex;justify-content:space-between;gap:10px"><span class="mut">${esc(a)}</span><b>${esc(b)}</b></div>`).join('')}<div style="display:flex;justify-content:space-between;border-top:1px solid var(--line);margin-top:6px;padding-top:6px"><span>Estimate</span><b>${E.tot!=null?money(E.tot,f===estILs||f===estILp?'₪':'$'):'Quote individually'}</b></div></div>`};
+  const P=(ci,n)=>estUS('Pomona Getaway',ci,n,'none'), N=(ci,n)=>estUS('Classic New City Mansion',ci,n,'none');
+  $('howcalc').innerHTML=(SCOPE==='US'?'':'<h3 style="margin-top:6px">🇮🇱 Dream Rova Villa (₪)</h3><p class="small mut">Stay with a Friday: first night + extra nights. Midweek stay: every night at the extra-night rate.</p>'
+   +ex('Weekend, Standard tier','2027-01-08','2027-01-10',estILs)+ex('Weekend, Peak tier','2027-01-08','2027-01-10',estILp)+ex('Thursday to Sunday, Standard','2027-01-07','2027-01-10',estILs)+ex('Midweek, 3 nights, Standard','2027-01-11','2027-01-14',estILs))+(SCOPE==='IL'?'':'<h3 style="margin-top:16px">🇺🇸 Pomona Getaway ($)</h3><p class="small mut">Regular weekends $4,000, peak vacation weekends $5,000, other nights at the extra-night rate; Pesach and Sukkos quoted individually.</p>'
+   +ex('Weekend','2027-01-08','2027-01-10',P)+ex('Thursday to Sunday','2027-01-07','2027-01-10',P)+ex('Summer vacation weekend (peak)','2027-07-09','2027-07-11',P)+ex('Pesach weekend','2027-04-23','2027-04-25',P)
+   +'<h3 style="margin-top:16px">🇺🇸 Classic New City Mansion ($)</h3><p class="small mut">Each Fri–Sun weekend at the weekend rate; other nights at the extra-night rate (not set yet).</p>'
+   +ex('Weekend','2027-01-08','2027-01-10',N)+ex('Friday to Monday','2027-01-08','2027-01-11',N));
+}
+const estILs=(ci,n)=>estIL(ci,n,'std'), estILp=(ci,n)=>estIL(ci,n,'peak');
+function readRC(){
+  document.querySelectorAll('#pers input,#pers select').forEach(i=>{RC.periods[i.dataset.pi][i.dataset.pf]=i.value});
+  document.querySelectorAll('#usrc input').forEach(i=>{const U=RC.us[i.dataset.uh],v=i.value.trim()===''?null:Number(i.value.replace(/[^\d.]/g,''));if(i.dataset.un)U.night=v;else if(i.dataset.uw)U.wknd=v;else if(i.dataset.upk)U.peak=v;else U.pk.find(p=>p.id===i.dataset.up).amt=v});
+  document.querySelectorAll('#tiers input').forEach(i=>{const v=Number(i.value.replace(/[^\d]/g,''));if(!isNaN(v))RC.tiers[i.dataset.t][i.dataset.f]=v});
+  document.querySelectorAll('#excs input').forEach(i=>{const e=RC.exc.find(x=>x.id===i.dataset.e);if(i.type==='checkbox')e.exempt=!i.checked;else e[i.dataset.f]=i.value.trim()===''?null:Number(i.value.replace(/[^\d]/g,''))});
+}
+$('ratecard').addEventListener('change',e=>{if(e.target.matches('input,select')){readRC();RC.confirmedAt=null;renderRC();calc();$('rcmsg').textContent='Changed. Save & confirm when ready.'}});
+$('rcsave').addEventListener('click',async()=>{readRC();RC.confirmedAt=Date.now();renderRC();calc();
+  if(!db){$('rcmsg').textContent='Not connected, so it wasn’t saved. Log in again.';return}
+  try{await db.doc('settings/ratecard').set(JSON.parse(JSON.stringify(RC)));$('rcmsg').textContent='Saved and confirmed.'}catch(err){$('rcmsg').textContent='Couldn’t save: '+(err&&err.message||'refused')}});
+$('rcreset').addEventListener('click',()=>{RC=JSON.parse(JSON.stringify(DEFAULT));renderRC();calc();$('rcmsg').textContent='Reset to the rate sheet. Save & confirm to keep it.'});
+// ---------- history ----------
+const H=[['Jan',116],['Feb',43],['Mar',null],['Apr',84],['May',89],['Jun',83],['Jul',94],['Aug',103],['Sep',88],['Oct',107],['Nov',88],['Dec',89]];
+$('bars').innerHTML=H.map(([m,v])=>`<div class="bar"><span>${m}</span><span>${v==null?'':`<i class="${v>=100?'hi':''}" style="width:${Math.min(100,v/120*100)}%"></i>`}</span><span class="mut">${v==null?'none':v+'%'}</span></div>`).join('');
+$('cpg').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('gurl').textContent);$('cpg').textContent='Copied'}catch(e){$('cpg').textContent='Select & copy'}});
+
+// ---------- marketing ----------
+const GL='https://sba5678.github.io/dream-vacation/';
+const LN='Page in English, עברית, אידיש and Español.';
+const MK=[
+ {h:'Dream Rova Villa (Israel)',tag:'israel/#Dream-Rova-Villa',t:`🇮🇱 Dream Rova Villa, Israel, is booking Shabbat, holiday and family stays.\n\n5 en-suite bedrooms · sleeps 18 · rooftop hot tub and outdoor kitchen · one long table for the whole family.\n\nStrictly Glatt kosher. Ask about catering the Shabbos. 2-night minimum. Pay in $ or ₪ by Zelle or cash.\nRequest your dates: ${GL}israel/#Dream-Rova-Villa\nWhatsApp: +972 54-841-0698\n${LN}`},
+ {h:'Pomona Getaway (USA)',tag:'usa/#Pomona-Getaway',t:`🇺🇸 Pomona Getaway, New York: Luxury Mountain Retreat\n\nPrivate heated indoor pool · panoramic mountain and Hudson River views · 8 bedrooms · 5.5 bathrooms · wraparound decks and an open loft.\n\nPerfect for Shabbos retreats, Yom Tov and family getaways. Strictly Glatt kosher. Ask about catering the Shabbos. 2-night minimum.\nRequest your dates: ${GL}usa/#Pomona-Getaway\nMoshe K.: (845) 520-3250\n${LN}`},
+ {h:'Classic New City Mansion (USA)',tag:'usa/#Classic-New-City-Mansion',t:`🇺🇸 Classic New City Mansion, New York\n\nTwo houses on one private property · main house with about 10 bedrooms plus a guest house with about 6 · up to 42 guests · great room, event hall, lawns and playground · parking for 5.\n\nBuilt for big families, simchas, Shabbos and Yom Tov. Strictly Glatt kosher. Ask about catering the Shabbos. 2-night minimum.\nRequest your dates: ${GL}usa/#Classic-New-City-Mansion\nMoshe K.: (845) 520-3250\n${LN}`}];
+$('mk').innerHTML=MK.filter(m=>!SCOPE||(m.tag&&inScope(m.h.replace(/ \((Israel|USA)\)$/,'')))).map((m,i)=>`<div class="card"><h3>${m.h}</h3><textarea id="cap${i}" aria-label="${m.h} caption">${esc(m.t)}</textarea><div class="acts"><button class="btn ghost" type="button" data-cap="${i}">Copy caption</button><a class="btn ghost" href="https://wa.me/?text=${encodeURIComponent(m.t)}">Share on WhatsApp</a><a class="btn ghost" href="${GL}${m.tag}">${m.tag?'Open this home\'s page':'Open homepage'}</a></div><span class="small mut" id="cs${i}" role="status"></span></div>`).join('');
+const LK=[['🇮🇱 Israel site (Dream Rova Villa)','israel/'],['🇮🇱 Dream Rova Villa page','israel/#Dream-Rova-Villa'],['🇺🇸 USA site (Pomona and New City)','usa/'],['🇺🇸 Pomona Getaway page','usa/#Pomona-Getaway'],['🇺🇸 Classic New City Mansion page','usa/#Classic-New-City-Mansion']];
+const LKs=LK.filter(([n])=>!SCOPE||n.startsWith(SCOPE==='IL'?'🇮🇱':'🇺🇸'));$('lk').innerHTML=LKs.map(([n,t],i)=>`<div class="gl"><span><b>${n}</b><br><code style="display:inline;padding:2px 6px;word-break:break-all">${GL}${t}</code></span><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn ghost" type="button" data-lk="${i}">Copy</button><a class="btn ghost" href="https://wa.me/?text=${encodeURIComponent(n+': '+GL+t)}">WhatsApp</a></span></div>`).join('')+'<span class="small mut" id="lks" role="status"></span>';
+$('lk').addEventListener('click',async e=>{const b=e.target.closest('[data-lk]');if(!b)return;const [n,t]=LKs[b.dataset.lk];try{await navigator.clipboard.writeText(GL+t);$('lks').textContent=n+' link copied.'}catch(err){$('lks').textContent=GL+t}});
+$('mk').addEventListener('click',async e=>{const b=e.target.closest('[data-cap]');if(!b)return;const i=b.dataset.cap;try{await navigator.clipboard.writeText($('cap'+i).value);$('cs'+i).textContent='Copied.'}catch(err){$('cap'+i).select();$('cs'+i).textContent='Selected. Copy it with your keyboard.'}});
+renderRC(); renderAll();
+// ---------- data (Google Sheet through Apps Script) ----------
+const call=async(action,extra={})=>{const res=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,token:TOKEN,...extra})});const j=await res.json();if(!j.ok&&/login expired/.test(j.error||'')){sessionStorage.removeItem('dv_s');location.reload()}return j};
+const fix=d=>{RC=JSON.parse(JSON.stringify(d));if(!RC.us)RC.us=JSON.parse(JSON.stringify(DEFAULT.us));for(const k in DEFAULT.us){if(!RC.us[k])RC.us[k]=JSON.parse(JSON.stringify(DEFAULT.us[k]));if(RC.us[k].wknd===undefined){RC.us[k].wknd=DEFAULT.us[k].wknd;RC.us[k].blackout=DEFAULT.us[k].blackout}}if(!RC.periods)RC.periods=JSON.parse(JSON.stringify(DEFAULT.periods));RC.periods.forEach(p=>{if(!p.k)p.k=/pesach|sukk/i.test(p.n)?'hol':'peak'});if(RC.us['Pomona Getaway']&&RC.us['Pomona Getaway'].peak===undefined)RC.us['Pomona Getaway'].peak=5000;if(!RC.tiers)RC.tiers=JSON.parse(JSON.stringify(DEFAULT.tiers));if(!RC.exc)RC.exc=JSON.parse(JSON.stringify(DEFAULT.exc));};
+async function load(){try{const j=await call('list');if(j.ok){REQS=j.rows.map(x=>{x.home=OLD[x.home]||x.home;return x});renderAll();$('conn').textContent='Live · Google Sheet';$('conn').className='pill p-ok'}else{$('conn').textContent='Read error'}}catch(e){$('conn').textContent='Offline · check connection'}}
+db={doc:p=>({set:async v=>{let j;if(p.startsWith('requests/'))j=await call('save',{doc:v});else j=await call('saveRates',{rates:v});if(!j.ok)throw new Error(j.error||'refused');if(p.startsWith('requests/'))load();}})};
+(async()=>{try{const j=await call('getRates');if(j.ok&&j.rates){fix(j.rates);renderRC();calc()}}catch(e){}})();
+load();setInterval(load,60000);
+if(ROLE!=='super'){$('rcsave').disabled=true;$('rcmsg').textContent='Only the super admin can change the rate card.';}
+}
+
+// ---------- login ----------
+(function(){
+ const go=(sess)=>{document.getElementById('gate').style.display='none';document.getElementById('who').textContent=sess.name;startDesk(sess.role==='super'?null:(sess.role==='rova'?'IL':'US'),sess.token,sess.role)};
+ document.getElementById('lo').addEventListener('click',()=>{sessionStorage.removeItem('dv_s');location.reload()});
+ if(!API){document.getElementById('lmsg').textContent='The desk is not connected yet: add the Google Apps Script web app address to config.js.';document.getElementById('lb').disabled=true;return}
+ try{const s=JSON.parse(sessionStorage.getItem('dv_s')||'null');if(s&&s.token&&Number(s.token.split('|')[2])>Date.now())return go(s)}catch(e){}
+ document.getElementById('lf').addEventListener('submit',async ev=>{ev.preventDefault();const b=document.getElementById('lb'),m=document.getElementById('lmsg');b.disabled=true;m.textContent='Checking…';
+  try{const res=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'login',user:document.getElementById('lu').value,pass:document.getElementById('lp').value})});const j=await res.json();
+   if(j.ok){const sess={token:j.token,role:j.role,name:j.name};try{sessionStorage.setItem('dv_s',JSON.stringify(sess))}catch(e){}document.getElementById('lp').value='';go(sess)}else{m.textContent=j.error||'Wrong username or password';b.disabled=false}}
+  catch(e){m.textContent='Could not reach the server. Check your connection and the address in config.js.';b.disabled=false}});
+})();
+</script>
+</body>
+</html>
