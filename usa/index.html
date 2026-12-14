@@ -331,7 +331,7 @@ function applyStatic(){
  opt('pref',[['WhatsApp','p_wa'],['Text message','p_text'],['Email','p_email'],['Phone call','p_call']]);
  $('lbplay').textContent=LBplay?tr('pause'):tr('play');document.title=H?`${dn(H)} · ${tr('brand')}`:tr('brand');
 }
-const dn=h=>(L==='en'&&h.en)?h.en:h.name;
+const dn=h=>h.en||h.name;
 // ---------- home ----------
 function renderHome(){
  for(const R of [REGION]){
