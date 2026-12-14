@@ -319,7 +319,7 @@ function stayTimes(home,ci,co){
   if(dd===6){const x=SUN.depart(home,co);sat=true;depart=`Saturday night by ${x.leave}`;info=`Shabbat ends ${x.shabbat} (sunset ${x.sunset} + ${SUN.out[home]} min). Departure is 1.5 hours after.`}
   return {arrive,depart,sat,info};
 }
-const OLD={'Apt 8':'Dream Rova Villa','Pomona Home':'Pomona Getaway','New City Home':'Classic New City Mansion'};
+const OLD={'Apt 8':'Dream Rova Villa','Jewish Quarter Old City Dream Villa':'Dream Rova Villa','Pomona Home':'Pomona Getaway','New City Home':'Classic New City Mansion'};
 const STAT=['Submitted','Needs Rate Review','Quote Sent','Approved','Declined','Expired','Cancelled'];
 const ACTIVE=['Submitted','Needs Rate Review','Quote Sent'];
 const MIN=2;

@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Book a Dream Home Here</title>
-<meta name="description" content="Dream Rova Villa, Israel: a private, strictly Glatt kosher home for Shabbos, Yom Tov and family stays.">
+<meta name="description" content="Jewish Quarter Old City Dream Villa, Israel: a private, strictly Glatt kosher home for Shabbos, Yom Tov and family stays.">
 <meta property="og:title" content="Book a Dream Home Here · Israel">
-<meta property="og:description" content="Dream Rova Villa, Israel: a private, strictly Glatt kosher home for Shabbos, Yom Tov and family stays.">
+<meta property="og:description" content="Jewish Quarter Old City Dream Villa, Israel: a private, strictly Glatt kosher home for Shabbos, Yom Tov and family stays.">
 <meta property="og:image" content="https://sba5678.github.io/dream-vacation/israel/thumb.jpg">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta property="og:url" content="https://sba5678.github.io/dream-vacation/israel/">
@@ -261,7 +261,7 @@ anytime_fri:"A cualquier hora el viernes",from_t:"Desde las {t}",by_t:"Hasta las
 };
 
 const HOMES=[
-{id:"Dream-Rova-Villa",name:"Dream Rova Villa",region:"IL",cover:"apt8-14.jpg",max:18,kids:0,inf:null,inT:[16,0],outT:[11,0],out:40,tz:"Asia/Jerusalem",ll:[31.776,35.234],cur:"ILS",
+{id:"Dream-Rova-Villa",name:"Dream Rova Villa",en:"Jewish Quarter Old City Dream Villa",region:"IL",cover:"apt8-14.jpg",max:18,kids:0,inf:null,inT:[16,0],outT:[11,0],out:40,tz:"Asia/Jerusalem",ll:[31.776,35.234],cur:"ILS",
  rooms:{en:"5 en-suite bedrooms",he:"5 חדרי שינה עם חדר רחצה צמוד",yi:"5 שלאף צימערן, יעדער מיט אן אייגענעם באד",es:"5 dormitorios con baño propio"},
  card:{en:"Rooftop hot tub and outdoor kitchen · long dining table for the whole family",he:"ג׳קוזי על הגג ומטבח חוץ · שולחן אוכל ארוך לכל המשפחה",yi:"דזשאקוזי אויפן דאך און דרויסנדיגע קיך · לאנגער טיש פאר די גאנצע משפחה",es:"Jacuzzi en la azotea y cocina exterior · mesa larga para toda la familia"},
  about:{
@@ -328,19 +328,20 @@ function applyStatic(){
  opt('curr',[['US dollars ($)','c_usd'],['Israeli shekels (₪)','c_ils']]);
  opt('type',[['Regular stay','t_reg'],['Holiday / Yom Tov','t_hol'],['Long stay (a month or more)','t_long']]);
  opt('pref',[['WhatsApp','p_wa'],['Text message','p_text'],['Email','p_email'],['Phone call','p_call']]);
- $('lbplay').textContent=LBplay?tr('pause'):tr('play');document.title=H?`${H.name} · ${tr('brand')}`:tr('brand');
+ $('lbplay').textContent=LBplay?tr('pause'):tr('play');document.title=H?`${dn(H)} · ${tr('brand')}`:tr('brand');
 }
+const dn=h=>(L==='en'&&h.en)?h.en:h.name;
 // ---------- home ----------
 function renderHome(){
  for(const R of [REGION]){
   const hs=HOMES.filter(h=>h.region===R);
-  $('cards'+R).innerHTML=hs.map(h=>`<a class="hc" href="#${h.id}"><img src="${h.cover}" alt="${esc(h.name)}" width="1200" height="800" loading="lazy"><div class="bd"><span class="flag">${tr(R==='IL'?'israel':'usa')}<\/span><h3>${esc(h.name)}<\/h3><div class="small">${esc(pick(h.rooms))} · ${esc(capShort(h))}<\/div><div>${esc(pick(h.card))}<\/div><span class="go">${tr('view_home')}<\/span><\/div><\/a>`).join('')
+  $('cards'+R).innerHTML=hs.map(h=>`<a class="hc" href="#${h.id}"><img src="${h.cover}" alt="${esc(dn(h))}" width="1200" height="800" loading="lazy"><div class="bd"><span class="flag">${tr(R==='IL'?'israel':'usa')}<\/span><h3>${esc(dn(h))}<\/h3><div class="small">${esc(pick(h.rooms))} · ${esc(capShort(h))}<\/div><div>${esc(pick(h.card))}<\/div><span class="go">${tr('view_home')}<\/span><\/div><\/a>`).join('')
   +SOON[R].map(([t,d])=>`<div class="hc cs"><div class="ph">${tr('coming')}<\/div><div class="bd"><span class="flag">${tr(R==='IL'?'israel':'usa')}<\/span><h3>${tr(t)}<\/h3><div class="small">${tr(d)}<\/div><\/div><\/div>`).join('');
  }}
 const capShort=h=>tr('sleeps',{max:h.max})+(h.kids?tr('plus_kids',{k:h.kids}):'');
 // ---------- page ----------
 function renderPage(){
- const h=H;$('pname').textContent=h.name;$('pflag').textContent=h.region==='IL'?tr('israel_sub'):tr('usa_sub');
+ const h=H;$('pname').textContent=dn(h);$('pflag').textContent=h.region==='IL'?tr('israel_sub'):tr('usa_sub');
  $('capline').textContent=`${pick(h.rooms)} · ${capShort(h)}${h.inf?' · '+tr('pnp',{i:h.inf}):''}`;
  $('kidsw').style.display=h.kids?'block':'none';$('infw').style.display=h.inf?'block':'none';
  const a=h.about[L]||h.about.en;
@@ -437,16 +438,16 @@ $('form').addEventListener('submit',ev=>{ev.preventDefault();let f='';const g=+$
  else if(!$('name').value.trim())f=tr('e_name');else if(!$('email').value.trim()&&!$('phone').value.trim())f=tr('e_contact');else if($('email').value&&!$('email').checkValidity())f=tr('e_email');
  $('ferr').textContent=f;if(f)return;
  const id='REQ-'+Date.now().toString(36).toUpperCase().slice(-6),te=times(H,$('in').value,$('out').value,true);
- const t=[`Booking request ${id}`,`Home: ${H.name} (${H.region==='IL'?'Israel':'USA'})`,`Check-in: ${fmtEn(parse($('in').value))}`,`Check-out: ${fmtEn(parse($('out').value))}`,`Nights: ${nights()}`,estLine(),`Arrive: ${te.arrive}`,`Depart: ${te.depart}${$('late').checked?' (late check-out until 2 PM requested)':''}`,`Guests: ${g}${k?` + ${k} little children`:''}${inf?` + ${inf} infants`:''}`,`Type: ${$('type').value}`,`Currency: ${$('curr').value}`,`Name: ${$('name').value.trim()}`,`Email: ${$('email').value.trim()||'–'}`,`Phone: ${$('phone').value.trim()||'–'}`,`Contact by: ${$('pref').value}`,`Catering: ${$('cater').checked?'Yes, please tell me about catering the Shabbos':'Not requested'}`,`Notes: ${$('notes').value.trim()||'–'}`,`Language: ${({en:'English',he:'Hebrew',yi:'Yiddish',es:'Spanish'})[L]}`,'I understand the home is strictly Glatt kosher and the booking is subject to availability and the manager’s approval.'].filter(Boolean).join('\n');
+ const t=[`Booking request ${id}`,`Home: ${H.en||H.name} (${H.region==='IL'?'Israel':'USA'})`,`Check-in: ${fmtEn(parse($('in').value))}`,`Check-out: ${fmtEn(parse($('out').value))}`,`Nights: ${nights()}`,estLine(),`Arrive: ${te.arrive}`,`Depart: ${te.depart}${$('late').checked?' (late check-out until 2 PM requested)':''}`,`Guests: ${g}${k?` + ${k} little children`:''}${inf?` + ${inf} infants`:''}`,`Type: ${$('type').value}`,`Currency: ${$('curr').value}`,`Name: ${$('name').value.trim()}`,`Email: ${$('email').value.trim()||'–'}`,`Phone: ${$('phone').value.trim()||'–'}`,`Contact by: ${$('pref').value}`,`Catering: ${$('cater').checked?'Yes, please tell me about catering the Shabbos':'Not requested'}`,`Notes: ${$('notes').value.trim()||'–'}`,`Language: ${({en:'English',he:'Hebrew',yi:'Yiddish',es:'Spanish'})[L]}`,'I understand the home is strictly Glatt kosher and the booking is subject to availability and the manager’s approval.'].filter(Boolean).join('\n');
  $('msg').textContent=t;const US=H.region==='US';
- $('mail').href=`mailto:${EMAIL}?cc=${US?'info@greatminds.club':'yochw@icloud.com,8410698@gmail.com'}&subject=${encodeURIComponent('Booking request '+id+' · '+H.name)}&body=${encodeURIComponent(t)}`;
+ $('mail').href=`mailto:${EMAIL}?cc=${US?'info@greatminds.club':'yochw@icloud.com,8410698@gmail.com'}&subject=${encodeURIComponent('Booking request '+id+' · '+(H.en||H.name))}&body=${encodeURIComponent(t)}`;
  $('wa').href=`https://wa.me/${WA}?text=${encodeURIComponent(t)}`;$('sms').href=`sms:+18455203250?&body=${encodeURIComponent(t)}`;
  $('mail').style.display='inline-flex';$('wa').style.display=US?'none':'inline-flex';$('sms').style.display=$('call').style.display=US?'inline-flex':'none';
  $('to').textContent=tr(US?'to_us':'to_il');$('cst').textContent='';
  $('now').style.display='';$('now').disabled=false;$('nowst').textContent='';logSheet(id,t);$('pre').style.display='none';$('sent').style.display='block';$('sent').scrollIntoView({behavior:'smooth',block:'start'})});
 $('now').addEventListener('click',async()=>{const b=$('now');if(b.disabled)return;b.disabled=true;$('nowst').textContent=tr('s_sending');
  const US=H.region==='US',t=$('msg').textContent,id=(t.match(/REQ-[A-Z0-9-]+/)||[''])[0];
- try{const r=await fetch('https://formsubmit.co/ajax/'+EMAIL,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({_subject:'Booking request '+id+' · '+H.name,_cc:US?'info@greatminds.club':'yochw@icloud.com,8410698@gmail.com',_template:'box',_captcha:'false',_replyto:$('email').value.trim(),Name:$('name').value.trim(),Email:$('email').value.trim(),Phone:$('phone').value.trim(),Home:H.name+' ('+(US?'USA':'Israel')+')',Request:t})});
+ try{const r=await fetch('https://formsubmit.co/ajax/'+EMAIL,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({_subject:'Booking request '+id+' · '+(H.en||H.name),_cc:US?'info@greatminds.club':'yochw@icloud.com,8410698@gmail.com',_template:'box',_captcha:'false',_replyto:$('email').value.trim(),Name:$('name').value.trim(),Email:$('email').value.trim(),Phone:$('phone').value.trim(),Home:(H.en||H.name)+' ('+(US?'USA':'Israel')+')',Request:t})});
   const j=await r.json().catch(()=>({}));
   if(r.ok&&String(j.success)!=='false'){$('nowst').textContent=tr('s_ok');b.style.display='none'}else throw 0}
  catch(e){$('nowst').textContent=tr('s_err');b.disabled=false}});
