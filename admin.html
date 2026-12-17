@@ -80,6 +80,47 @@ tr.click{cursor:pointer}tr.click:hover{background:var(--card2)}
 </section>
 
 <style>
+.calh{display:flex;flex-wrap:wrap;gap:10px;align-items:end;justify-content:space-between;margin-bottom:12px}
+.calh .nav{display:flex;gap:8px;align-items:center}.calh .nav b{min-width:150px;text-align:center;font-size:18px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line)}
+.cal .dh{font-size:12px;color:var(--mut);font-weight:600;padding:6px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--card2)}
+.cal .d{min-height:104px;padding:4px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);cursor:pointer;display:flex;flex-direction:column;gap:3px}
+.cal .d:hover{background:var(--card2)}.cal .d.o{opacity:.45}.cal .d.t .n{background:var(--rose);color:#1a0f1f;border-radius:999px;padding:0 6px}
+.cal .n{font-size:12px;color:var(--mut);align-self:flex-start}
+.cal .ev{font-size:11.5px;line-height:1.25;border-radius:6px;padding:2px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;border:0;text-align:left;font-family:inherit;width:100%}
+.ev.ok{background:#1d3d2f;color:var(--ok)}.ev.warn{background:#4a3a1c;color:var(--warn)}.ev.man{box-shadow:inset 3px 0 0 var(--rose)}
+.leg{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--mut);margin-top:8px}.leg span{display:inline-flex;gap:6px;align-items:center}.leg i{width:12px;height:12px;border-radius:3px;display:inline-block}
+#cmod{position:fixed;inset:0;z-index:50;background:rgba(10,5,12,.7);display:none;place-items:center;padding:16px}
+#cmod .card{width:min(560px,100%);max-height:92vh;overflow:auto}
+@media(max-width:700px){.cal .d{min-height:72px}.cal .ev{font-size:10.5px}}
+</style>
+<section class="wrap" id="calendar">
+ <div class="calh">
+  <div><h2 style="margin:0">Calendar</h2><p class="small mut" style="margin:4px 0 0">Add bookings by hand: phone, WhatsApp or walk-in. Click a day to add one, or a booking to change it.</p></div>
+  <div class="nav"><button class="btn ghost" id="cprev" type="button" aria-label="Previous month">‹</button><b id="cmon"></b><button class="btn ghost" id="cnext" type="button" aria-label="Next month">›</button><button class="btn ghost" id="ctoday" type="button">Today</button></div>
+  <div style="display:flex;gap:8px;align-items:end"><div><label for="chome">Home</label><select id="chome"></select></div><button class="btn" id="cadd" type="button">Add booking</button></div>
+ </div>
+ <div class="card" style="padding:0;overflow:hidden"><div class="cal" id="cal"></div></div>
+ <div class="leg"><span><i style="background:#1d3d2f"></i>Approved (deposit paid)</span><span><i style="background:#4a3a1c"></i>Pending: request, review or quote sent</span><span><i style="background:var(--card2);box-shadow:inset 3px 0 0 var(--rose)"></i>Added by hand</span></div>
+</section>
+<div id="cmod" role="dialog" aria-modal="true" aria-labelledby="cmt">
+ <form class="card" id="cform">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h3 id="cmt" style="margin:0">Add booking</h3><button class="btn ghost" id="cx" type="button" aria-label="Close">✕</button></div>
+  <div class="row" style="margin-top:12px">
+   <div class="f"><label for="ch">Home</label><select id="ch"></select></div>
+   <div class="f"><label for="cst">Status</label><select id="cst"></select></div>
+  </div>
+  <div class="row"><div class="f"><label for="cci">Check-in</label><input id="cci" type="date" required></div><div class="f"><label for="cco">Check-out</label><input id="cco" type="date" required></div></div>
+  <div class="row"><div class="f"><label for="cnm">Guest name</label><input id="cnm" required></div><div class="f"><label for="ccn">Phone or email</label><input id="ccn"></div></div>
+  <div class="row"><div class="f"><label for="cgg">Guests</label><input id="cgg" inputmode="numeric"></div><div class="f"><label for="cq">Total agreed</label><input id="cq" inputmode="decimal" placeholder="Leave blank if not set"></div></div>
+  <label class="chk" style="margin-bottom:10px"><input type="checkbox" id="cdp"> Deposit paid</label>
+  <div class="f"><label for="cnt">Notes</label><textarea id="cnt" rows="3"></textarea></div>
+  <p class="small" id="cmsg" role="status" style="margin:0 0 10px"></p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="csave" type="submit">Save booking</button><button class="btn ghost" id="copen" type="button">Open in request editor</button></div>
+ </form>
+</div>
+
+<style>
 .qb{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:16px;align-items:start}
 .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.f{margin-bottom:12px}
 .big{font-family:"Inter Tight";font-weight:300;font-size:clamp(44px,6vw,64px);line-height:1}
@@ -396,7 +437,7 @@ function renderReqs(){
   $('rbody').innerHTML=sortR(REQS).map(r=>rowHTML(r,true)).join('')||'<tr><td colspan="8" class="mut">No requests yet. Paste one from the guest page above.</td></tr>';
   $('rcount').textContent=REQS.length+' total';
 }
-function renderAll(){renderTiles();renderList();renderReqs();calc();}
+function renderAll(){renderTiles();renderList();renderReqs();calc();if(typeof renderCal==='function')renderCal();}
 // ---------- quote ----------
 $('h').innerHTML=HOMES.map(h=>`<option>${h.n}</option>`).join('');
 $('st').innerHTML=STAT.map(s=>`<option>${s}</option>`).join('');
@@ -584,13 +625,69 @@ const LKs=LK.filter(([n])=>!SCOPE||n.startsWith(SCOPE==='IL'?'🇮🇱':'🇺�
 $('lk').addEventListener('click',async e=>{const b=e.target.closest('[data-lk]');if(!b)return;const [n,t]=LKs[b.dataset.lk];try{await navigator.clipboard.writeText(GL+t);$('lks').textContent=n+' link copied.'}catch(err){$('lks').textContent=GL+t}});
 $('mk').addEventListener('click',async e=>{const b=e.target.closest('[data-cap]');if(!b)return;const i=b.dataset.cap;try{await navigator.clipboard.writeText($('cap'+i).value);$('cs'+i).textContent='Copied.'}catch(err){$('cap'+i).select();$('cs'+i).textContent='Selected. Copy it with your keyboard.'}});
 renderRC(); renderAll();
+// ---------- calendar (manual bookings) ----------
+var CAL_HIDE=['Declined','Expired','Cancelled'];
+var calM=(()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),1)})(), calEdit=null;
+const isoD=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const shortH=h=>({'Dream Rova Villa':'Villa','Pomona Getaway':'Pomona','Classic New City Mansion':'New City'})[h]||h;
+$('chome').innerHTML=(HOMES.length>1?'<option value="">All homes</option>':'')+HOMES.map(h=>`<option>${esc(h.n)}</option>`).join('');
+$('ch').innerHTML=HOMES.map(h=>`<option>${esc(h.n)}</option>`).join('');
+$('cst').innerHTML=STAT.map(s=>`<option>${esc(s)}</option>`).join('');
+function renderCal(){
+ if(!calM||!$('cal'))return;
+ const y=calM.getFullYear(),m=calM.getMonth(),first=new Date(y,m,1),start=new Date(y,m,1-first.getDay()),today=isoD(new Date()),hf=$('chome').value;
+ $('cmon').textContent=first.toLocaleDateString('en-US',{month:'long',year:'numeric'});
+ const evs=REQS.filter(r=>r.ci&&r.co&&!CAL_HIDE.includes(r.status)&&(!hf||r.home===hf)&&HOMES.some(h=>h.n===r.home));
+ let h=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d=>`<div class="dh">${d}</div>`).join('');
+ for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);const k=isoD(d);
+  const on=evs.filter(r=>r.ci<=k&&k<r.co).sort((a,b)=>a.ci<b.ci?-1:1);
+  h+=`<div class="d${d.getMonth()!==m?' o':''}${k===today?' t':''}" data-day="${k}"><span class="n">${d.getDate()}</span>${on.map(r=>`<button type="button" class="ev ${r.status==='Approved'?'ok':'warn'}${r.source==='manual'?' man':''}" data-ev="${esc(r.id)}" title="${esc(r.name||'')} · ${esc(r.home)} · ${esc(fmtD(r.ci))} → ${esc(fmtD(r.co))} · ${esc(r.status)}">${k===r.ci||d.getDay()===0?'':'… '}${esc(r.name||'(no name)')}${hf?'':' · '+esc(shortH(r.home))}</button>`).join('')}</div>`;
+  if(i===34&&new Date(start.getTime()+35*864e5).getMonth()!==m)break;}
+ $('cal').innerHTML=h;
+}
+function openCal(r,day){
+ calEdit=r||null;$('cmt').textContent=r?'Change booking':'Add booking';$('cmsg').textContent='';$('copen').style.display=r?'':'none';
+ const add=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return isoD(d)};
+ $('ch').value=r?r.home:($('chome').value||HOMES[0].n);$('cst').value=r?r.status:'Approved';
+ $('cci').value=r?r.ci:(day||isoD(new Date()));$('cco').value=r?r.co:add($('cci').value,2);
+ $('cnm').value=r?r.name||'':'';$('ccn').value=r?r.contact||'':'';$('cgg').value=r?r.guests||'':'';
+ $('cq').value=r&&r.quote!=null?r.quote:'';$('cdp').checked=r?!!r.dpaid:true;$('cnt').value=r?r.notes||'':'';
+ $('cmod').style.display='grid';$('cnm').focus();
+}
+$('cal').addEventListener('click',e=>{const ev=e.target.closest('[data-ev]');if(ev){openCal(REQS.find(x=>x.id===ev.dataset.ev));return}const d=e.target.closest('[data-day]');if(d)openCal(null,d.dataset.day)});
+$('cprev').addEventListener('click',()=>{calM=new Date(calM.getFullYear(),calM.getMonth()-1,1);renderCal()});
+$('cnext').addEventListener('click',()=>{calM=new Date(calM.getFullYear(),calM.getMonth()+1,1);renderCal()});
+$('ctoday').addEventListener('click',()=>{const d=new Date();calM=new Date(d.getFullYear(),d.getMonth(),1);renderCal()});
+$('chome').addEventListener('change',renderCal);
+$('cadd').addEventListener('click',()=>openCal(null));
+const closeCal=()=>{$('cmod').style.display='none';calEdit=null};
+$('cx').addEventListener('click',closeCal);$('cmod').addEventListener('click',e=>{if(e.target.id==='cmod')closeCal()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('cmod').style.display==='grid')closeCal()});
+$('copen').addEventListener('click',()=>{const r=calEdit;closeCal();if(r){load(r);document.getElementById('quote').scrollIntoView({behavior:'smooth'})}});
+$('cform').addEventListener('submit',async e=>{e.preventDefault();
+ const home=$('ch').value,ci=$('cci').value,co=$('cco').value,n=nights(ci,co),st=$('cst').value;
+ if(!ci||!co||!(n>0)){$('cmsg').textContent='Check-out must be after check-in.';return}
+ if(!$('cnm').value.trim()){$('cmsg').textContent='Add the guest’s name.';return}
+ if(st==='Approved'&&!$('cdp').checked){$('cmsg').textContent='Tick “Deposit paid” to mark it Approved, or choose another status.';return}
+ const clash=REQS.filter(r=>r.home===home&&r.id!==(calEdit&&calEdit.id)&&r.status==='Approved'&&r.ci<co&&ci<r.co);
+ if(clash.length&&!confirm(`These dates overlap an approved booking (${clash.map(c=>c.name||c.rid).join(', ')}). Save anyway?`))return;
+ const id=calEdit?calEdit.id:('m'+Date.now().toString(36)+Math.random().toString(36).slice(2,5));
+ const q=$('cq').value.trim();
+ const doc=Object.assign({},calEdit||{},{id,rid:calEdit?calEdit.rid:('MAN-'+id.slice(-6).toUpperCase()),home,ci,co,name:$('cnm').value.trim(),contact:$('ccn').value.trim(),guests:$('cgg').value.trim(),quote:q===''?null:Number(q.replace(/[^\d.]/g,'')),dpaid:$('cdp').checked,notes:$('cnt').value.trim(),status:st,source:calEdit?(calEdit.source||'request'):'manual',created:calEdit?calEdit.created:Date.now(),updated:Date.now()});
+ $('csave').disabled=true;$('cmsg').textContent='Saving…';
+ try{await db.doc('requests/'+id).set(doc);const i=REQS.findIndex(x=>x.id===id);if(i>-1)REQS[i]=doc;else REQS.push(doc);renderAll();closeCal();}
+ catch(err){$('cmsg').textContent='Couldn’t save: '+(err&&err.message||'refused')}
+ finally{$('csave').disabled=false}
+});
+renderCal();
+
 // ---------- data (Google Sheet through Apps Script) ----------
 const call=async(action,extra={})=>{const res=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,token:TOKEN,...extra})});const j=await res.json();if(!j.ok&&/login expired/.test(j.error||'')){sessionStorage.removeItem('dv_s');location.reload()}return j};
 const fix=d=>{RC=JSON.parse(JSON.stringify(d));if(!RC.us)RC.us=JSON.parse(JSON.stringify(DEFAULT.us));for(const k in DEFAULT.us){if(!RC.us[k])RC.us[k]=JSON.parse(JSON.stringify(DEFAULT.us[k]));if(RC.us[k].wknd===undefined){RC.us[k].wknd=DEFAULT.us[k].wknd;RC.us[k].blackout=DEFAULT.us[k].blackout}}if(!RC.periods)RC.periods=JSON.parse(JSON.stringify(DEFAULT.periods));RC.periods.forEach(p=>{if(!p.k)p.k=/pesach|sukk/i.test(p.n)?'hol':'peak'});if(RC.us['Pomona Getaway']&&RC.us['Pomona Getaway'].peak===undefined)RC.us['Pomona Getaway'].peak=5000;if(!RC.tiers)RC.tiers=JSON.parse(JSON.stringify(DEFAULT.tiers));if(!RC.exc)RC.exc=JSON.parse(JSON.stringify(DEFAULT.exc));};
-async function load(){try{const j=await call('list');if(j.ok){REQS=j.rows.map(x=>{x.home=OLD[x.home]||x.home;return x});renderAll();$('conn').textContent='Live · Google Sheet';$('conn').className='pill p-ok'}else{$('conn').textContent='Read error'}}catch(e){$('conn').textContent='Offline · check connection'}}
-db={doc:p=>({set:async v=>{let j;if(p.startsWith('requests/'))j=await call('save',{doc:v});else j=await call('saveRates',{rates:v});if(!j.ok)throw new Error(j.error||'refused');if(p.startsWith('requests/'))load();}})};
+async function loadAll(){try{const j=await call('list');if(j.ok){REQS=j.rows.map(x=>{x.home=OLD[x.home]||x.home;return x});renderAll();$('conn').textContent='Live · Google Sheet';$('conn').className='pill p-ok'}else{$('conn').textContent='Read error'}}catch(e){$('conn').textContent='Offline · check connection'}}
+db={doc:p=>({set:async v=>{let j;if(p.startsWith('requests/'))j=await call('save',{doc:v});else j=await call('saveRates',{rates:v});if(!j.ok)throw new Error(j.error||'refused');if(p.startsWith('requests/'))loadAll();}})};
 (async()=>{try{const j=await call('getRates');if(j.ok&&j.rates){fix(j.rates);renderRC();calc()}}catch(e){}})();
-load();setInterval(load,60000);
+loadAll();setInterval(loadAll,60000);
 if(ROLE!=='super'){$('rcsave').disabled=true;$('rcmsg').textContent='Only the super admin can change the rate card.';}
 }
 
